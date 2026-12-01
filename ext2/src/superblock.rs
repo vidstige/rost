@@ -2,9 +2,10 @@
 
 use crate::bytes::{u16_at, u32_at};
 use crate::disk::SECTOR_SIZE;
+use crate::group::DESC_SIZE;
 use crate::{Error, Result};
 
-pub const OFFSET: usize = 1024;
+pub const SECTOR: u64 = (1024 / SECTOR_SIZE) as u64;
 pub const SIZE: usize = 1024;
 const MAGIC: u16 = 0xef53;
 const INCOMPAT_FILETYPE: u32 = 0x2;
@@ -44,5 +45,10 @@ impl Superblock {
     pub fn group_count(&self) -> usize {
         let blocks = self.blocks_count - self.first_data_block;
         blocks.div_ceil(self.blocks_per_group) as usize
+    }
+
+    /// The first block of the group descriptor table, and its length.
+    pub fn group_table(&self) -> (u32, usize) {
+        (self.first_data_block + 1, self.group_count() * DESC_SIZE)
     }
 }

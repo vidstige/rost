@@ -10,6 +10,8 @@ mod fs;
 mod group;
 mod inode;
 mod superblock;
+#[cfg(test)]
+mod testing;
 
 pub use dir::DirEntry;
 pub use disk::{Disk, SECTOR_SIZE};

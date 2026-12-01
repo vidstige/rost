@@ -2,7 +2,7 @@
 
 use crate::bytes::u32_at;
 use crate::dir::{self, DirEntry};
-use crate::disk::{Disk, SECTOR_SIZE};
+use crate::disk::Disk;
 use crate::group::{DESC_SIZE, Group};
 use crate::inode::{DIRECT, Ino, Inode, ROOT};
 use crate::superblock::{self, Superblock};
@@ -15,6 +15,14 @@ pub type BlockNr = u32;
 /// Indirection levels of the block tree hanging off each inode pointer.
 const MAX_LEVEL: u32 = 3;
 
+/// The group descriptor table, padded to whole blocks.
+fn read_group_table<D: Disk>(disk: &mut D, sb: &Superblock) -> Result<Vec<u8>> {
+    let (start, len) = sb.group_table();
+    let mut table = vec![0; len.next_multiple_of(sb.block_size)];
+    disk.read(sb.sector(start), &mut table)?;
+    Ok(table)
+}
+
 pub struct Fs<D: Disk> {
     disk: D,
     sb: Superblock,
@@ -24,12 +32,11 @@ pub struct Fs<D: Disk> {
 impl<D: Disk> Fs<D> {
     pub fn mount(mut disk: D) -> Result<Self> {
         let mut raw = [0; superblock::SIZE];
-        disk.read((superblock::OFFSET / SECTOR_SIZE) as u64, &mut raw)?;
+        disk.read(superblock::SECTOR, &mut raw)?;
         let sb = Superblock::parse(&raw)?;
-        let len = sb.group_count() * DESC_SIZE;
-        let mut table = vec![0; len.next_multiple_of(sb.block_size)];
-        disk.read(sb.sector(sb.first_data_block + 1), &mut table)?;
-        let groups = table[..len].chunks(DESC_SIZE).map(Group::parse);
+        let table = read_group_table(&mut disk, &sb)?;
+        let count = sb.group_count();
+        let groups = table.chunks(DESC_SIZE).take(count).map(Group::parse);
         Ok(Self { groups: groups.collect(), disk, sb })
     }
 
@@ -143,23 +150,7 @@ impl<D: Disk> Fs<D> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    impl Disk for Vec<u8> {
-        fn read(&mut self, sector: u64, buf: &mut [u8]) -> Result<()> {
-            let at = sector as usize * SECTOR_SIZE;
-            buf.copy_from_slice(&self[at..at + buf.len()]);
-            Ok(())
-        }
-    }
-
-    fn fixture() -> Fs<Vec<u8>> {
-        Fs::mount(include_bytes!("../fixture.img").to_vec()).unwrap()
-    }
-
-    /// Contents of fixture.sh's big.bin.
-    fn pattern(len: usize) -> Vec<u8> {
-        (0..len).map(|i| (i % 251) as u8).collect()
-    }
+    use crate::testing::{fixture, pattern};
 
     fn names(fs: &mut Fs<Vec<u8>>, path: &str) -> Vec<String> {
         let mut names: Vec<_> =
