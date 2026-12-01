@@ -7,3 +7,4 @@ edition = "2024"
 members = ["ext2"]
 
 [dependencies]
+ext2 = { path = "ext2" }
