@@ -1,5 +1,8 @@
 //! A mounted ext2 file system: path lookup and reading files.
 
+mod bitmap;
+mod write;
+
 use crate::bytes::u32_at;
 use crate::dir::{self, DirEntry};
 use crate::disk::Disk;
@@ -44,6 +47,10 @@ impl<D: Disk> Fs<D> {
         let mut block = vec![0; self.sb.block_size];
         self.disk.read(self.sb.sector(n), &mut block)?;
         Ok(block)
+    }
+
+    fn write_block(&mut self, n: BlockNr, block: &[u8]) -> Result<()> {
+        self.disk.write(self.sb.sector(n), block)
     }
 
     /// The block holding an inode, and the inode's offset in it.

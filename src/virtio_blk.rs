@@ -41,6 +41,7 @@ const DESC_NEXT: u16 = 1;
 const DESC_WRITE: u16 = 2;
 
 const REQUEST_IN: u32 = 0;
+const REQUEST_OUT: u32 = 1;
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -173,5 +174,9 @@ impl VirtioBlk {
 impl Disk for VirtioBlk {
     fn read(&mut self, sector: u64, buf: &mut [u8]) -> Result<()> {
         self.request(REQUEST_IN, sector, buf.as_mut_ptr() as usize, buf.len())
+    }
+
+    fn write(&mut self, sector: u64, buf: &[u8]) -> Result<()> {
+        self.request(REQUEST_OUT, sector, buf.as_ptr() as usize, buf.len())
     }
 }

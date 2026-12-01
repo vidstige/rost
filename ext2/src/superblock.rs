@@ -1,6 +1,6 @@
 //! The superblock: geometry of the whole file system.
 
-use crate::bytes::{u16_at, u32_at};
+use crate::bytes::{put_u32, u16_at, u32_at};
 use crate::disk::SECTOR_SIZE;
 use crate::group::DESC_SIZE;
 use crate::{Error, Result};
@@ -13,11 +13,14 @@ const INCOMPAT_FILETYPE: u32 = 0x2;
 #[derive(Clone, Debug)]
 pub struct Superblock {
     pub blocks_count: u32,
+    pub free_blocks: u32,
+    pub free_inodes: u32,
     pub first_data_block: u32,
     pub block_size: usize,
     pub blocks_per_group: u32,
     pub inodes_per_group: u32,
     pub inode_size: usize,
+    pub filetype: bool,
 }
 
 impl Superblock {
@@ -25,17 +28,26 @@ impl Superblock {
         if u16_at(b, 56) != MAGIC {
             return Err(Error::BadMagic);
         }
-        if u32_at(b, 96) & !INCOMPAT_FILETYPE != 0 {
+        let incompat = u32_at(b, 96);
+        if incompat & !INCOMPAT_FILETYPE != 0 {
             return Err(Error::Unsupported);
         }
         Ok(Self {
             blocks_count: u32_at(b, 4),
+            free_blocks: u32_at(b, 12),
+            free_inodes: u32_at(b, 16),
             first_data_block: u32_at(b, 20),
             block_size: 1024 << u32_at(b, 24),
             blocks_per_group: u32_at(b, 32),
             inodes_per_group: u32_at(b, 40),
             inode_size: u16_at(b, 88) as usize,
+            filetype: incompat & INCOMPAT_FILETYPE != 0,
         })
+    }
+
+    pub fn encode_counts(&self, b: &mut [u8]) {
+        put_u32(b, 12, self.free_blocks);
+        put_u32(b, 16, self.free_inodes);
     }
 
     pub fn sector(&self, block: u32) -> u64 {

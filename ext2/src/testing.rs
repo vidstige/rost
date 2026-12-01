@@ -8,6 +8,12 @@ impl Disk for Vec<u8> {
         buf.copy_from_slice(&self[at..at + buf.len()]);
         Ok(())
     }
+
+    fn write(&mut self, sector: u64, buf: &[u8]) -> Result<()> {
+        let at = sector as usize * SECTOR_SIZE;
+        self[at..at + buf.len()].copy_from_slice(buf);
+        Ok(())
+    }
 }
 
 pub fn fixture() -> Fs<Vec<u8>> {

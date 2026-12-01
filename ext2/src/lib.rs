@@ -1,4 +1,4 @@
-//! Reads ext2 file systems from a sector-addressed disk. No I/O of its own.
+//! Reads and writes ext2 file systems from a sector-addressed disk. No I/O of its own.
 #![cfg_attr(not(test), no_std)]
 
 extern crate alloc;
@@ -27,6 +27,8 @@ pub enum Error {
     NotDir,
     IsDir,
     Corrupt,
+    NoSpace,
+    InvalidName,
 }
 
 pub type Result<T> = core::result::Result<T, Error>;
