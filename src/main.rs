@@ -1,7 +1,10 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 mod boot;
+mod heap;
 mod psci;
 mod uart;
 
