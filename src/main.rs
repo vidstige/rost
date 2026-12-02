@@ -7,6 +7,7 @@ mod boot;
 mod exception;
 mod global;
 mod heap;
+mod mmu;
 mod psci;
 mod uart;
 mod virtio_blk;
@@ -34,6 +35,8 @@ extern "C" fn kmain() -> ! {
     println!("rost booted");
     heap::init();
     exception::init();
+    let kernel = mmu::AddressSpace::new();
+    mmu::enable(&kernel);
     let disk = VirtioBlk::find().expect("no virtio-blk disk");
     let mut fs = Fs::mount(disk).expect("mount root");
     for entry in fs.read_dir("/").expect("read /") {
