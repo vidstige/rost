@@ -76,6 +76,10 @@ impl Process {
     }
 }
 
+pub fn is_user(va: VirtAddr) -> bool {
+    (USER_START..USER_END).contains(&va)
+}
+
 pub fn current() -> &'static mut Process {
     CURRENT.get().as_mut().expect("no process")
 }

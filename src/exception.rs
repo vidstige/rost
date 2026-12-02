@@ -8,9 +8,12 @@ use core::arch::{asm, global_asm};
 
 /// Vector slots: sync, irq, fiq and serror, for the current level with
 /// SP0, with SPx, then lower level AArch64 and AArch32.
+const CURRENT_SYNC: u64 = 4;
 const LOWER_SYNC: u64 = 8;
-/// Exception class of `svc` from AArch64.
+/// Exception classes: `svc` from AArch64, and a data abort without a
+/// change of level.
 const EC_SVC: u64 = 0x15;
+const EC_DATA_ABORT: u64 = 0x25;
 /// EL0 with its own stack pointer.
 const SPSR_EL0: u64 = 0;
 
@@ -104,6 +107,13 @@ fn far() -> u64 {
     far
 }
 
+/// A fault in EL0, or in the kernel reaching user memory through a
+/// pointer the process passed to a system call.
+fn is_process_fault(kind: u64, ec: u64) -> bool {
+    kind == LOWER_SYNC
+        || kind == CURRENT_SYNC && ec == EC_DATA_ABORT && process::is_user(far() as usize)
+}
+
 #[unsafe(no_mangle)]
 extern "C" fn handle_exception(frame: &mut Frame, kind: u64) {
     let esr = esr();
@@ -112,7 +122,7 @@ extern "C" fn handle_exception(frame: &mut Frame, kind: u64) {
             let args = [frame.x[0], frame.x[1], frame.x[2]];
             frame.x[0] = syscall::dispatch(frame.x[8], args) as u64;
         }
-        (LOWER_SYNC, _) => {
+        (_, ec) if is_process_fault(kind, ec) => {
             println!("process fault: esr {esr:#x} elr {:#x} far {:#x}", frame.elr, far());
             process::exit(-1)
         }
