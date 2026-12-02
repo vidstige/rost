@@ -2,7 +2,17 @@
 //! a `Frame` on the kernel stack, calls `handle_exception` and resumes
 //! from the frame, which the handler may have changed.
 
+use crate::mmu::VirtAddr;
+use crate::{println, process, syscall};
 use core::arch::{asm, global_asm};
+
+/// Vector slots: sync, irq, fiq and serror, for the current level with
+/// SP0, with SPx, then lower level AArch64 and AArch32.
+const LOWER_SYNC: u64 = 8;
+/// Exception class of `svc` from AArch64.
+const EC_SVC: u64 = 0x15;
+/// EL0 with its own stack pointer.
+const SPSR_EL0: u64 = 0;
 
 /// Registers of an interrupted context, in the order the vectors save them.
 #[repr(C)]
@@ -94,16 +104,34 @@ fn far() -> u64 {
     far
 }
 
-/// `kind` is the vector's slot: sync, irq, fiq and serror, for the
-/// current level with SP0, with SPx, then lower level AArch64 and AArch32.
 #[unsafe(no_mangle)]
 extern "C" fn handle_exception(frame: &mut Frame, kind: u64) {
-    panic!(
-        "exception {kind}: esr {:#x} elr {:#x} far {:#x}",
-        esr(),
-        frame.elr,
-        far()
-    );
+    let esr = esr();
+    match (kind, esr >> 26) {
+        (LOWER_SYNC, EC_SVC) => {
+            let args = [frame.x[0], frame.x[1], frame.x[2]];
+            frame.x[0] = syscall::dispatch(frame.x[8], args) as u64;
+        }
+        (LOWER_SYNC, _) => {
+            println!("process fault: esr {esr:#x} elr {:#x} far {:#x}", frame.elr, far());
+            process::exit(-1)
+        }
+        _ => panic!("exception {kind}: esr {esr:#x} elr {:#x} far {:#x}", frame.elr, far()),
+    }
+}
+
+/// Starts running at `entry` in EL0. Later exceptions build their frames
+/// on the kernel stack from where this one was.
+pub fn enter_user(entry: VirtAddr, stack: VirtAddr) -> ! {
+    let frame = Frame { x: [0; 31], sp: stack as u64, elr: entry as u64, spsr: SPSR_EL0 };
+    unsafe {
+        asm!(
+            "mov sp, {}",
+            "b exception_return",
+            in(reg) &raw const frame,
+            options(noreturn),
+        );
+    }
 }
 
 pub fn init() {

@@ -17,11 +17,15 @@ fn put(byte: u8) {
     }
 }
 
+pub fn write_bytes(bytes: &[u8]) {
+    for &byte in bytes {
+        put(byte);
+    }
+}
+
 impl fmt::Write for Uart {
     fn write_str(&mut self, s: &str) -> fmt::Result {
-        for byte in s.bytes() {
-            put(byte);
-        }
+        write_bytes(s.as_bytes());
         Ok(())
     }
 }
