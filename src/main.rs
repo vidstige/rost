@@ -4,6 +4,7 @@
 extern crate alloc;
 
 mod boot;
+mod global;
 mod heap;
 mod psci;
 mod uart;
