@@ -1,0 +1,7 @@
+[build]
+target = "../std/aarch64-unknown-rost.json"
+
+[unstable]
+build-std = ["std", "panic_abort"]
+build-std-features = ["compiler-builtins-mem"]
+json-target-spec = true
