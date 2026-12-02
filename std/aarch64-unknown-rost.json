@@ -1,0 +1,21 @@
+{
+  "arch": "aarch64",
+  "os": "rost",
+  "llvm-target": "aarch64-unknown-none",
+  "data-layout": "e-m:e-p270:32:32-p271:32:32-p272:64:64-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128-Fn32",
+  "target-pointer-width": 64,
+  "max-atomic-width": 128,
+  "features": "+v8a,+neon",
+  "linker": "rust-lld",
+  "linker-flavor": "gnu-lld",
+  "pre-link-args": {
+    "gnu-lld": ["--image-base=0x200000000"]
+  },
+  "executables": true,
+  "relocation-model": "static",
+  "panic-strategy": "abort",
+  "singlethread": true,
+  "disable-redzone": true,
+  "stack-probes": { "kind": "inline" },
+  "crt-objects-fallback": "false"
+}
