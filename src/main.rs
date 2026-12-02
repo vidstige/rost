@@ -9,11 +9,14 @@ mod display;
 mod elf;
 mod files;
 mod frames;
+#[cfg(target_arch = "aarch64")]
 mod fw_cfg;
 mod global;
 mod heap;
 mod process;
 mod syscall;
+#[cfg(target_os = "uefi")]
+mod uefi;
 mod virtio_blk;
 
 use core::panic::PanicInfo;

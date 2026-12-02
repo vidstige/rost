@@ -1,12 +1,2 @@
 [build]
-target = "aarch64-unknown-none"
-
-# Shows the display in a window and the serial console on the terminal.
-# The window stays open after the kernel powers off.
-[target.aarch64-unknown-none]
-runner = """qemu-system-aarch64 -machine virt -cpu cortex-a72 -m 128M
-    -serial stdio -device ramfb -no-shutdown
-    -global virtio-mmio.force-legacy=false
-    -drive file=disk.img,if=none,format=raw,id=disk
-    -device virtio-blk-device,drive=disk
-    -kernel"""
+target = "x86_64-unknown-uefi"
