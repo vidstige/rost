@@ -4,6 +4,7 @@
 extern crate alloc;
 
 mod boot;
+mod exception;
 mod global;
 mod heap;
 mod psci;
@@ -32,6 +33,7 @@ fn count_boot(fs: &mut Fs<VirtioBlk>) -> u32 {
 extern "C" fn kmain() -> ! {
     println!("rost booted");
     heap::init();
+    exception::init();
     let disk = VirtioBlk::find().expect("no virtio-blk disk");
     let mut fs = Fs::mount(disk).expect("mount root");
     for entry in fs.read_dir("/").expect("read /") {
