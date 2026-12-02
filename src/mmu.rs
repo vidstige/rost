@@ -3,6 +3,7 @@
 //! address space identity maps the kernel in its low 2 GiB, reachable
 //! from EL1 only: devices first, then RAM.
 
+use crate::frames;
 use alloc::boxed::Box;
 use core::arch::asm;
 
@@ -41,20 +42,16 @@ const SCTLR_MMU: u64 = 1;
 const SCTLR_DATA_CACHE: u64 = 1 << 2;
 const SCTLR_INSTRUCTION_CACHE: u64 = 1 << 12;
 
-/// A page table, or a zeroed page of memory.
+/// A page table.
 #[repr(C, align(4096))]
 struct Page([u64; ENTRIES]);
 
-fn zeroed_page() -> u64 {
-    Box::leak(Box::new(Page([0; ENTRIES]))) as *mut Page as u64
-}
-
 /// The table an entry points to, created if missing.
-fn next_table(entry: &mut u64) -> &mut Page {
+fn next_table(entry: &mut u64) -> Option<&mut Page> {
     if *entry & VALID == 0 {
-        *entry = zeroed_page() | VALID | TABLE_OR_PAGE;
+        *entry = frames::alloc_zeroed()? as u64 | VALID | TABLE_OR_PAGE;
     }
-    unsafe { &mut *((*entry & ADDRESS) as *mut Page) }
+    Some(unsafe { &mut *((*entry & ADDRESS) as *mut Page) })
 }
 
 fn index(va: VirtAddr, level: usize) -> usize {
@@ -75,16 +72,17 @@ impl AddressSpace {
     }
 
     /// Backs the user page at `va` with zeroed memory, unless it already
-    /// is backed.
-    pub fn map_zeroed(&mut self, va: VirtAddr) {
-        let l2 = next_table(&mut self.root.0[index(va, 0)]);
-        let l3 = next_table(&mut l2.0[index(va, 1)]);
+    /// is backed. Fails when out of pages.
+    pub fn map_zeroed(&mut self, va: VirtAddr) -> Option<()> {
+        let l2 = next_table(&mut self.root.0[index(va, 0)])?;
+        let l3 = next_table(&mut l2.0[index(va, 1)])?;
         let entry = &mut l3.0[index(va, 2)];
         if *entry & VALID == 0 {
-            *entry = zeroed_page() | USER_PAGE;
+            *entry = frames::alloc_zeroed()? as u64 | USER_PAGE;
         }
         // Make the entry visible to the table walker.
         unsafe { asm!("dsb ishst", "isb") };
+        Some(())
     }
 
     pub fn activate(&self) {

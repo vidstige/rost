@@ -1,6 +1,7 @@
 /* QEMU virt: RAM starts at 0x40000000, the DTB is placed at its start. */
 STACK_SIZE = 0x10000;
 HEAP_SIZE = 0x2000000;
+FRAMES_SIZE = 0x4000000;
 
 ENTRY(_start)
 SECTIONS
@@ -23,5 +24,10 @@ SECTIONS
         __heap_start = .;
         . += HEAP_SIZE;
         __heap_end = .;
+    }
+    .frames (NOLOAD) : ALIGN(4096) {
+        __frames_start = .;
+        . += FRAMES_SIZE;
+        __frames_end = .;
     }
 }

@@ -7,6 +7,7 @@ mod boot;
 mod elf;
 mod exception;
 mod files;
+mod frames;
 mod global;
 mod heap;
 mod mmu;
@@ -27,6 +28,7 @@ const INIT: &str = "/bin/init";
 extern "C" fn kmain() -> ! {
     println!("rost booted");
     heap::init();
+    frames::init();
     exception::init();
     let kernel = mmu::AddressSpace::new();
     mmu::enable(&kernel);

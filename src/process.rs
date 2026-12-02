@@ -40,11 +40,11 @@ impl Process {
                 return None;
             }
             for page in pages(s.vaddr, s.mem_size) {
-                space.map_zeroed(page);
+                space.map_zeroed(page)?;
             }
         }
         for page in pages(USER_END - STACK_SIZE, STACK_SIZE) {
-            space.map_zeroed(page);
+            space.map_zeroed(page)?;
         }
         space.activate();
         for s in &elf.segments {
@@ -55,7 +55,8 @@ impl Process {
         Some(Self { space, entry: elf.entry, next_map: MAP_START, files: Files::new() })
     }
 
-    /// Fresh zeroed memory of at least `len` bytes.
+    /// Fresh zeroed memory of at least `len` bytes. Pages mapped before
+    /// running out are handed out again by the next call.
     pub fn map(&mut self, len: usize) -> Option<VirtAddr> {
         let start = self.next_map;
         let end = start.checked_add(len.next_multiple_of(PAGE_SIZE))?;
@@ -63,7 +64,7 @@ impl Process {
             return None;
         }
         for page in pages(start, end - start) {
-            self.space.map_zeroed(page);
+            self.space.map_zeroed(page)?;
         }
         self.next_map = end;
         Some(start)
