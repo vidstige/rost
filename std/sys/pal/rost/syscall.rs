@@ -1,6 +1,7 @@
-//! System calls: `svc #0` with the number in x8 and arguments in x0..x5.
-//! The result comes back in x0, negative for an error. Numbers and error
-//! codes must match the kernel's src/syscall.rs.
+//! System calls: `syscall` with the number in rax and arguments in rdi,
+//! rsi and rdx. The result comes back in rax, negative for an error.
+//! Numbers and error codes must match the kernel's src/syscall.rs; only
+//! `call` depends on the architecture.
 
 use crate::arch::asm;
 use crate::io;
@@ -37,11 +38,13 @@ pub fn call(n: usize, args: [usize; 3]) -> io::Result<usize> {
     let ret: isize;
     unsafe {
         asm!(
-            "svc #0",
-            in("x8") n,
-            inlateout("x0") args[0] => ret,
-            in("x1") args[1],
-            in("x2") args[2],
+            "syscall",
+            inlateout("rax") n as isize => ret,
+            in("rdi") args[0],
+            in("rsi") args[1],
+            in("rdx") args[2],
+            lateout("rcx") _,
+            lateout("r11") _,
             options(nostack),
         );
     }

@@ -6,6 +6,6 @@ cd "$(dirname "$0")"
 root=$(mktemp -d)
 cp -R rootfs/. "$root"
 mkdir "$root/bin"
-cp apps/target/aarch64-unknown-rost/release/init "$root/bin"
+cp apps/target/x86_64-unknown-rost/release/init "$root/bin"
 mke2fs -q -F -t ext2 -d "$root" disk.img 8M
 rm -r "$root"
