@@ -48,6 +48,26 @@ the window; QEMU gives the guest a USB keyboard and mouse. When `init`
 exits, or the kernel panics, the machine halts and leaves the screen to
 be read.
 
+## Running on a PC
+
+Two USB sticks put rost on a PC with UEFI firmware, such as an Intel
+NUC: one writes the root disk to its NVMe drive, the other boots the
+kernel. Secure Boot must be off. After building the apps and `disk.img`
+as above, build both images on Linux, with xorriso, mtools and curl:
+
+    cargo build --release
+    ./pc/mksetup.sh    # target/rost-setup.iso: Alpine Linux and disk.img
+    ./pc/mkboot.sh     # target/rost-boot.img: the kernel, for the firmware
+
+Write each to a stick with balenaEtcher, or with `dd`; on macOS, after
+`diskutil unmountDisk /dev/diskN`:
+
+    sudo dd if=target/rost-setup.iso of=/dev/rdiskN bs=4m
+
+Boot the PC from the setup stick (F10 on a NUC), log in as `root` and
+run `sh /media/*/rost/setup.sh`. It asks, then erases the NVMe drive and
+writes the root disk. Then boot from the other stick.
+
 ## Testing
 
     cargo test -p ext2 -p freelist --target host-tuple
