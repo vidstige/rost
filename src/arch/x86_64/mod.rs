@@ -19,6 +19,7 @@ use alloc::vec;
 pub const USER_START: VirtAddr = 0x80_0000_0000;
 pub const USER_END: VirtAddr = 0x100_0000_0000;
 pub const ELF_MACHINE: usize = 62;
+pub const RELATIVE_RELOCATION: usize = 8;
 
 const TRAP_STACK_SIZE: usize = 64 << 10;
 

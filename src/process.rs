@@ -26,17 +26,17 @@ fn pages(start: VirtAddr, len: usize) -> impl Iterator<Item = VirtAddr> {
 }
 
 impl Process {
-    /// Loads a static executable into a new address space, which is left
-    /// active.
+    /// Loads a static executable at USER_START, in a new address space
+    /// which is left active.
     pub fn load(image: &[u8]) -> Option<Self> {
         let elf = elf::parse(image)?;
         let mut space = AddressSpace::new();
         for s in &elf.segments {
-            let fits = USER_START <= s.vaddr && s.vaddr + s.mem_size <= MAP_START;
+            let fits = s.vaddr.checked_add(s.mem_size)? <= IMAGE_SPACE;
             if !fits || s.file_size > s.mem_size {
                 return None;
             }
-            for page in pages(s.vaddr, s.mem_size) {
+            for page in pages(USER_START + s.vaddr, s.mem_size) {
                 space.map_zeroed(page)?;
             }
         }
@@ -46,10 +46,15 @@ impl Process {
         space.activate();
         for s in &elf.segments {
             let data = image.get(s.offset..s.offset + s.file_size)?;
-            let to = s.vaddr as *mut u8;
+            let to = (USER_START + s.vaddr) as *mut u8;
             unsafe { core::ptr::copy_nonoverlapping(data.as_ptr(), to, data.len()) };
         }
-        Some(Self { space, entry: elf.entry, next_map: MAP_START, files: Files::new() })
+        for &(offset, addend) in &elf.relocations {
+            let at = (USER_START + offset) as *mut usize;
+            unsafe { at.write_unaligned(USER_START.wrapping_add(addend)) };
+        }
+        let entry = USER_START + elf.entry;
+        Some(Self { space, entry, next_map: MAP_START, files: Files::new() })
     }
 
     /// Fresh zeroed memory of at least `len` bytes. Pages mapped before

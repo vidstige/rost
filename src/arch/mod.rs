@@ -7,7 +7,7 @@
 //! - `AddressSpace`, with `new`, `map_zeroed` and `activate`, and
 //!   `PAGE_SIZE`;
 //! - `USER_START..USER_END`, the addresses processes live at, and
-//!   `ELF_MACHINE`, the programs they run;
+//!   `ELF_MACHINE` and `RELATIVE_RELOCATION`, for the programs they run;
 //! - `enter_user`, `console_write` and `power_off`;
 //! - `pci_read` and `pci_write`, for PCI configuration space;
 //! - traps that come back through `syscall::dispatch`, and end the
