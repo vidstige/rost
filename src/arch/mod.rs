@@ -1,7 +1,9 @@
-//! What differs between processor architectures. Each one provides:
+//! What differs between processor architectures. Only x86_64 is
+//! supported; aarch64 lived beside it until commit c0d7db3, and can come
+//! back as another module here. Each one provides:
 //!
-//! - an entry point that hands memory to `heap::init` and `frames::init`,
-//!   sets itself up, finds the display and calls `kmain`;
+//! - `init_console` and `init`, which the UEFI entry point calls before
+//!   and after leaving boot services;
 //! - `AddressSpace`, with `new`, `map_zeroed` and `activate`, and
 //!   `PAGE_SIZE`;
 //! - `USER_START..USER_END`, the addresses processes live at, and
@@ -10,11 +12,6 @@
 //! - `pci_read` and `pci_write`, for PCI configuration space;
 //! - traps that come back through `syscall::dispatch`, and end the
 //!   process with `process::exit` when it faults.
-
-#[cfg(target_arch = "aarch64")]
-mod aarch64;
-#[cfg(target_arch = "aarch64")]
-pub use aarch64::*;
 
 #[cfg(target_arch = "x86_64")]
 mod x86_64;

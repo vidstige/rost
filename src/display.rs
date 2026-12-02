@@ -2,18 +2,12 @@
 //! one 32-bit pixel each. Drivers only find the display and hand over its
 //! framebuffer; drawing needs no driver.
 
-#[cfg(target_os = "uefi")]
 mod gop;
-#[cfg(target_arch = "aarch64")]
-mod ramfb;
 
 /// 0xRRGGBB, stored as XRGB8888.
 pub type Color = u32;
 pub type Point = (usize, usize);
 pub type Size = (usize, usize);
-
-#[cfg(target_arch = "aarch64")]
-const SIZE: Size = (1024, 768);
 
 pub struct Framebuffer {
     pixels: &'static mut [Color],
@@ -37,16 +31,7 @@ impl Framebuffer {
     }
 }
 
-/// Zeroed memory for a framebuffer, which must stay put while shown.
-#[cfg(target_arch = "aarch64")]
-fn pixels(len: usize) -> &'static mut [Color] {
-    alloc::vec![0; len].leak()
-}
-
 /// The first display a driver finds.
 pub fn find() -> Option<Framebuffer> {
-    #[cfg(target_arch = "aarch64")]
-    return ramfb::setup(SIZE);
-    #[cfg(target_os = "uefi")]
     gop::setup()
 }
