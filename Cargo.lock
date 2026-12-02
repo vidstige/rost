@@ -15,4 +15,5 @@ name = "rost"
 version = "0.1.0"
 dependencies = [
  "ext2",
+ "freelist",
 ]

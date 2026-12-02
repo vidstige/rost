@@ -30,6 +30,7 @@ fn count_boot(fs: &mut Fs<VirtioBlk>) -> u32 {
 #[unsafe(no_mangle)]
 extern "C" fn kmain() -> ! {
     println!("rost booted");
+    heap::init();
     let disk = VirtioBlk::find().expect("no virtio-blk disk");
     let mut fs = Fs::mount(disk).expect("mount root");
     for entry in fs.read_dir("/").expect("read /") {

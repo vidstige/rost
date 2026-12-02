@@ -8,3 +8,4 @@ members = ["ext2", "freelist"]
 
 [dependencies]
 ext2 = { path = "ext2" }
+freelist = { path = "freelist" }
