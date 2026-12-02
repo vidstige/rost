@@ -2,9 +2,11 @@
 //! I/O queue, polled, one command at a time. Transfers go through a page
 //! of the driver's own, so callers' buffers need no alignment.
 
+use crate::dma::Page;
+use crate::mmio::Mmio;
 use crate::pci;
 use alloc::boxed::Box;
-use core::ptr::{read_volatile, write_volatile};
+use core::ptr::read_volatile;
 use core::sync::atomic::{Ordering::SeqCst, fence};
 use ext2::{Disk, Error, Result, SECTOR_SIZE};
 
@@ -40,33 +42,14 @@ const PHYSICALLY_CONTIGUOUS: u32 = 1;
 type Command = [u32; 16];
 type Completion = [u32; 4];
 
-#[repr(C, align(4096))]
-struct Page<T>(T);
-
 struct Registers {
-    base: usize,
+    mmio: Mmio,
     doorbell_stride: usize,
 }
 
 impl Registers {
-    fn read32(&self, at: usize) -> u32 {
-        unsafe { read_volatile((self.base + at) as *const u32) }
-    }
-
-    fn read64(&self, at: usize) -> u64 {
-        unsafe { read_volatile((self.base + at) as *const u64) }
-    }
-
-    fn write32(&self, at: usize, value: u32) {
-        unsafe { write_volatile((self.base + at) as *mut u32, value) }
-    }
-
-    fn write64(&self, at: usize, value: u64) {
-        unsafe { write_volatile((self.base + at) as *mut u64, value) }
-    }
-
     fn wait(&self, ready: bool) {
-        while (self.read32(STATUS) & READY != 0) != ready {}
+        while (self.mmio.read32(STATUS) & READY != 0) != ready {}
     }
 
     fn doorbell(&self, queue: usize, completions: bool) -> usize {
@@ -106,21 +89,13 @@ impl Queue {
         }
     }
 
-    fn submissions_address(&self) -> usize {
-        &raw const self.submissions.0 as usize
-    }
-
-    fn completions_address(&self) -> usize {
-        &raw const self.completions.0 as usize
-    }
-
     /// Submits a command and waits for it to complete.
     fn run(&mut self, registers: &Registers, mut command: Command) -> Result<()> {
         command[0] |= (self.tail as u32) << 16;
         self.submissions.0[self.tail] = command;
         self.tail = (self.tail + 1) % QUEUE_SIZE;
         fence(SeqCst);
-        registers.write32(registers.doorbell(self.id, false), self.tail as u32);
+        registers.mmio.write32(registers.doorbell(self.id, false), self.tail as u32);
         let entry = &raw const self.completions.0[self.head][3];
         let status = loop {
             let status = unsafe { read_volatile(entry) } >> 16;
@@ -133,7 +108,7 @@ impl Queue {
         if self.head == 0 {
             self.phase ^= 1;
         }
-        registers.write32(registers.doorbell(self.id, true), self.head as u32);
+        registers.mmio.write32(registers.doorbell(self.id, true), self.head as u32);
         if status == 0 { Ok(()) } else { Err(Error::Io) }
     }
 }
@@ -149,16 +124,16 @@ impl Nvme {
     pub fn find() -> Option<Self> {
         let device = pci::find(CLASS)?;
         device.enable();
-        let mut registers = Registers { base: device.bar(0), doorbell_stride: 0 };
-        registers.doorbell_stride = 4 << (registers.read64(CAPABILITIES) >> 32 & 0xf);
-        registers.write32(CONFIGURATION, 0);
+        let mut registers = Registers { mmio: Mmio(device.bar(0)), doorbell_stride: 0 };
+        registers.doorbell_stride = 4 << (registers.mmio.read64(CAPABILITIES) >> 32 & 0xf);
+        registers.mmio.write32(CONFIGURATION, 0);
         registers.wait(false);
         let admin = Queue::new(0);
         let sizes = (QUEUE_SIZE as u32 - 1) << 16 | (QUEUE_SIZE as u32 - 1);
-        registers.write32(ADMIN_QUEUE_SIZES, sizes);
-        registers.write64(ADMIN_SUBMISSIONS, admin.submissions_address() as u64);
-        registers.write64(ADMIN_COMPLETIONS, admin.completions_address() as u64);
-        registers.write32(CONFIGURATION, ENABLE | ENTRY_SIZES);
+        registers.mmio.write32(ADMIN_QUEUE_SIZES, sizes);
+        registers.mmio.write64(ADMIN_SUBMISSIONS, admin.submissions.address() as u64);
+        registers.mmio.write64(ADMIN_COMPLETIONS, admin.completions.address() as u64);
+        registers.mmio.write32(CONFIGURATION, ENABLE | ENTRY_SIZES);
         registers.wait(true);
         let buffer = Box::new(Page([0; PAGE]));
         let mut nvme = Self { registers, admin, io: Queue::new(1), buffer };
@@ -172,9 +147,9 @@ impl Nvme {
 
     fn create_io_queue(&mut self) -> Result<()> {
         let (id, size) = (self.io.id as u32, (QUEUE_SIZE as u32 - 1) << 16);
-        let completions = self.io.completions_address();
+        let completions = self.io.completions.address();
         self.admin(CREATE_COMPLETIONS, completions, [size | id, PHYSICALLY_CONTIGUOUS, 0])?;
-        let submissions = self.io.submissions_address();
+        let submissions = self.io.submissions.address();
         let completion_queue = id << 16;
         self.admin(
             CREATE_SUBMISSIONS,
@@ -183,13 +158,9 @@ impl Nvme {
         )
     }
 
-    fn buffer_address(&self) -> usize {
-        &raw const self.buffer.0 as usize
-    }
-
     /// log2 of the namespace's block size, from its current LBA format.
     fn sector_shift(&mut self) -> Result<u32> {
-        self.admin(IDENTIFY, self.buffer_address(), [IDENTIFY_NAMESPACE, 0, 0])?;
+        self.admin(IDENTIFY, self.buffer.address(), [IDENTIFY_NAMESPACE, 0, 0])?;
         let format = (self.buffer.0[26] & 0xf) as usize;
         Ok(self.buffer.0[128 + 4 * format + 2] as u32)
     }
@@ -198,7 +169,7 @@ impl Nvme {
     fn transfer(&mut self, opcode: u32, sector: u64, len: usize) -> Result<()> {
         let blocks = (len / SECTOR_SIZE) as u32 - 1;
         let dwords = [sector as u32, (sector >> 32) as u32, blocks];
-        let command = command(opcode, self.buffer_address(), dwords);
+        let command = command(opcode, self.buffer.address(), dwords);
         self.io.run(&self.registers, command)
     }
 }
