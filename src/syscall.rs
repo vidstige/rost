@@ -3,7 +3,8 @@
 //! codes and open flags must match std/sys/pal/rost/syscall.rs.
 
 use crate::files::Files;
-use crate::process::{self, USER_END, USER_START};
+use crate::arch::{USER_END, USER_START};
+use crate::process;
 
 const EXIT: u64 = 0;
 const WRITE: u64 = 1;

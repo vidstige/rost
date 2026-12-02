@@ -2,17 +2,14 @@
 //! out by `map`, then the stack. Only one process runs, and the machine
 //! powers off when it exits.
 
-use crate::exception;
+use crate::arch::{self, AddressSpace, PAGE_SIZE, USER_END, USER_START, VirtAddr};
 use crate::files::Files;
 use crate::global::Global;
-use crate::mmu::{AddressSpace, PAGE_SIZE, VirtAddr};
-use crate::{elf, println, psci};
+use crate::{elf, println};
 
-/// Where programs are linked, by --image-base in
-/// std/aarch64-unknown-rost.json.
-pub const USER_START: VirtAddr = 0x2_0000_0000;
-const MAP_START: VirtAddr = 0x3_0000_0000;
-pub const USER_END: VirtAddr = 0x4_0000_0000;
+/// Room for the program image; `map` hands out memory after it.
+const IMAGE_SPACE: usize = 0x1_0000_0000;
+const MAP_START: VirtAddr = USER_START + IMAGE_SPACE;
 const STACK_SIZE: usize = 256 * 1024;
 
 pub struct Process {
@@ -73,7 +70,7 @@ impl Process {
     pub fn run(self) -> ! {
         let entry = self.entry;
         *CURRENT.get() = Some(self);
-        exception::enter_user(entry, USER_END)
+        arch::enter_user(entry, USER_END)
     }
 }
 
@@ -87,5 +84,5 @@ pub fn current() -> &'static mut Process {
 
 pub fn exit(code: i32) -> ! {
     println!("process exited with code {code}");
-    psci::system_off()
+    arch::power_off()
 }

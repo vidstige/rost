@@ -2,22 +2,17 @@
 //! kernel heap, so a process running out of memory cannot starve the
 //! kernel.
 
+use crate::arch::PAGE_SIZE;
 use crate::global::Global;
-use crate::mmu::PAGE_SIZE;
 use core::alloc::Layout;
+use core::ops::Range;
 use freelist::Heap;
-
-unsafe extern "C" {
-    static __frames_start: u8;
-    static __frames_end: u8;
-}
 
 static FRAMES: Global<Heap> = Global::new(Heap::new());
 
-pub fn init() {
-    let start = &raw const __frames_start as usize;
-    let end = &raw const __frames_end as usize;
-    unsafe { FRAMES.get().add(start, end - start) }
+/// Hands the pool unused memory, which must stay mapped.
+pub fn init(memory: Range<usize>) {
+    unsafe { FRAMES.get().add(memory.start, memory.len()) }
 }
 
 /// A zeroed page, while any are left.

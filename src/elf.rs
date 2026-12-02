@@ -1,10 +1,10 @@
 //! Just enough ELF to load a static aarch64 executable.
 
+use crate::arch::ELF_MACHINE;
 use alloc::vec::Vec;
 
 const MAGIC: &[u8] = b"\x7fELF";
 const CLASS_64: usize = 2;
-const MACHINE_AARCH64: usize = 183;
 const PT_LOAD: usize = 1;
 
 /// A part of the file to place in memory, zero-filled up to `mem_size`.
@@ -38,7 +38,7 @@ fn segment(header: &[u8]) -> Option<Segment> {
 pub fn parse(b: &[u8]) -> Option<Elf> {
     let valid = b.starts_with(MAGIC)
         && field(b, 4, 1)? == CLASS_64
-        && field(b, 18, 2)? == MACHINE_AARCH64;
+        && field(b, 18, 2)? == ELF_MACHINE;
     if !valid {
         return None;
     }

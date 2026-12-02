@@ -1,14 +1,10 @@
-//! The kernel heap: a free list over the region reserved in kernel.ld.
+//! The kernel heap: a free list over memory the architecture sets aside.
 
 use crate::global::Global;
 use core::alloc::{GlobalAlloc, Layout};
+use core::ops::Range;
 use core::ptr::null_mut;
 use freelist::Heap;
-
-unsafe extern "C" {
-    static __heap_start: u8;
-    static __heap_end: u8;
-}
 
 struct KernelHeap(Global<Heap>);
 
@@ -26,8 +22,7 @@ unsafe impl GlobalAlloc for KernelHeap {
 #[global_allocator]
 static HEAP: KernelHeap = KernelHeap(Global::new(Heap::new()));
 
-pub fn init() {
-    let start = &raw const __heap_start as usize;
-    let end = &raw const __heap_end as usize;
-    unsafe { HEAP.0.get().add(start, end - start) }
+/// Hands the heap unused memory, which must stay mapped.
+pub fn init(memory: Range<usize>) {
+    unsafe { HEAP.0.get().add(memory.start, memory.len()) }
 }

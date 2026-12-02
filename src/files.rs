@@ -3,8 +3,8 @@
 //! again, so nothing is left to flush.
 
 use crate::global::Global;
+use crate::arch;
 use crate::syscall::Errno;
-use crate::uart;
 use crate::virtio_blk::VirtioBlk;
 use alloc::string::String;
 use alloc::vec;
@@ -107,7 +107,7 @@ impl Files {
 
     pub fn write(&mut self, fd: Fd, bytes: &[u8]) -> Result<usize, Errno> {
         match self.get(fd)? {
-            Handle::Console => uart::write_bytes(bytes),
+            Handle::Console => arch::console_write(bytes),
             Handle::File { path, data, pos, writable: true } => {
                 let end = *pos + bytes.len();
                 if data.len() < end {

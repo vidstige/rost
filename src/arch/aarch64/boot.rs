@@ -1,4 +1,4 @@
-//! Entry point: enable FP/SIMD, set up the stack, zero .bss, jump to kmain.
+//! Entry point: enable FP/SIMD, set up the stack, zero .bss, jump to start.
 
 // CPACR_EL1.FPEN = 0b11, otherwise the SIMD code rustc emits traps.
 core::arch::global_asm!(
@@ -17,6 +17,6 @@ _start:
     b.hs 2f
     str xzr, [x0], #8
     b 1b
-2:  bl kmain
+2:  bl start
 "#
 );

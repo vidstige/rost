@@ -2,7 +2,7 @@
 //! a `Frame` on the kernel stack, calls `handle_exception` and resumes
 //! from the frame, which the handler may have changed.
 
-use crate::mmu::VirtAddr;
+use super::mmu::VirtAddr;
 use crate::{println, process, syscall};
 use core::arch::{asm, global_asm};
 

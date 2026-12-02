@@ -3,20 +3,17 @@
 
 extern crate alloc;
 
-mod boot;
+mod arch;
+mod console;
 mod display;
 mod elf;
-mod exception;
 mod files;
 mod frames;
 mod fw_cfg;
 mod global;
 mod heap;
-mod mmu;
 mod process;
-mod psci;
 mod syscall;
-mod uart;
 mod virtio_blk;
 
 use core::panic::PanicInfo;
@@ -41,15 +38,10 @@ fn draw_splash(fb: &mut Framebuffer) {
     }
 }
 
-#[unsafe(no_mangle)]
-extern "C" fn kmain() -> ! {
+/// Runs once the architecture is set up, and starts init.
+pub fn kmain(display: Option<Framebuffer>) -> ! {
     println!("rost booted");
-    heap::init();
-    frames::init();
-    exception::init();
-    let kernel = mmu::AddressSpace::new();
-    mmu::enable(&kernel);
-    if let Some(mut fb) = display::find() {
+    if let Some(mut fb) = display {
         draw_splash(&mut fb);
     }
     let disk = VirtioBlk::find().expect("no virtio-blk disk");
@@ -62,5 +54,5 @@ extern "C" fn kmain() -> ! {
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     println!("panic: {info}");
-    psci::system_off()
+    arch::power_off()
 }
