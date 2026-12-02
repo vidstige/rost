@@ -2,7 +2,9 @@
 //! one 32-bit pixel each. Drivers only find the display and hand over its
 //! framebuffer; drawing needs no driver.
 
+mod font;
 mod gop;
+pub mod terminal;
 
 /// 0xRRGGBB, stored as XRGB8888.
 pub type Color = u32;

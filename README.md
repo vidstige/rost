@@ -12,7 +12,8 @@ interface and the same kind of drive as a PC.
 - `src/` is the kernel: UEFI boot, drivers, processes and system calls.
   `src/arch/` holds what is specific to x86_64, kept apart so another
   architecture can join it. The display is a framebuffer handed over by
-  a driver in `src/display/`, so far UEFI's GOP.
+  a driver in `src/display/`, so far UEFI's GOP. The kernel console
+  writes on it, in Terminus Font from `fonts/`, and on the serial port.
 - `ext2/` and `freelist/` are `no_std` crates the kernel builds on, free
   of hardware so they are tested on the host.
 - `std/` is the port of `std` to `target_os = "rost"`, and the target
@@ -38,8 +39,8 @@ Then build the apps, the root disk from `rootfs/` and the apps, and boot:
 
 `run.sh` serves `target/esp` to the firmware as a FAT drive holding the
 kernel as `EFI/BOOT/BOOTX64.EFI`, and attaches `disk.img` as an NVMe
-drive. The display opens in a window and the serial console prints on
-the terminal. Each boot bumps the count in `/boots` on the disk. When
+drive. The display opens in a window, and the serial port prints on the
+terminal. Each boot bumps the count in `/boots` on the disk. When
 `init` exits the kernel powers off, and the window stays until closed.
 
 ## Testing
