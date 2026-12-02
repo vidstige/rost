@@ -139,6 +139,11 @@ impl<D: Disk> Fs<D> {
         names.try_fold(ROOT, |dir, name| self.find(dir, name))
     }
 
+    pub fn is_dir(&mut self, path: &str) -> Result<bool> {
+        let ino = self.lookup(path)?;
+        Ok(self.read_inode(ino)?.is_dir())
+    }
+
     pub fn read_dir(&mut self, path: &str) -> Result<Vec<DirEntry>> {
         let dir = self.lookup(path)?;
         self.entries(dir)
@@ -186,6 +191,14 @@ mod tests {
     #[test]
     fn dot_dot_of_subdirectory_is_root() {
         assert_eq!(fixture().lookup("/docs/..").unwrap(), ROOT);
+    }
+
+    #[test]
+    fn is_dir_tells_directories_from_files() {
+        let mut fs = fixture();
+        assert_eq!(fs.is_dir("/docs"), Ok(true));
+        assert_eq!(fs.is_dir("/hello.txt"), Ok(false));
+        assert_eq!(fs.is_dir("/nope"), Err(Error::NotFound));
     }
 
     #[test]
