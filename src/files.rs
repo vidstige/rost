@@ -5,7 +5,7 @@
 use crate::global::Global;
 use crate::arch;
 use crate::syscall::Errno;
-use crate::virtio_blk::VirtioBlk;
+use crate::nvme::Nvme;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -18,13 +18,13 @@ pub const OPEN_CREATE: usize = 4;
 pub const OPEN_TRUNCATE: usize = 8;
 pub const OPEN_APPEND: usize = 16;
 
-static ROOT: Global<Option<Fs<VirtioBlk>>> = Global::new(None);
+static ROOT: Global<Option<Fs<Nvme>>> = Global::new(None);
 
-pub fn mount(fs: Fs<VirtioBlk>) {
+pub fn mount(fs: Fs<Nvme>) {
     *ROOT.get() = Some(fs);
 }
 
-fn root() -> &'static mut Fs<VirtioBlk> {
+fn root() -> &'static mut Fs<Nvme> {
     ROOT.get().as_mut().expect("no root file system")
 }
 

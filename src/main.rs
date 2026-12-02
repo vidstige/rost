@@ -13,17 +13,18 @@ mod frames;
 mod fw_cfg;
 mod global;
 mod heap;
+mod nvme;
+mod pci;
 mod process;
 mod syscall;
 #[cfg(target_os = "uefi")]
 mod uefi;
-mod virtio_blk;
 
 use core::panic::PanicInfo;
 use display::Framebuffer;
 use ext2::Fs;
 use process::Process;
-use virtio_blk::VirtioBlk;
+use nvme::Nvme;
 
 const INIT: &str = "/bin/init";
 const BACKGROUND: display::Color = 0x1e1e2e;
@@ -47,7 +48,7 @@ pub fn kmain(display: Option<Framebuffer>) -> ! {
     if let Some(mut fb) = display {
         draw_splash(&mut fb);
     }
-    let disk = VirtioBlk::find().expect("no virtio-blk disk");
+    let disk = Nvme::find().expect("no NVMe disk");
     let mut fs = Fs::mount(disk).expect("mount root");
     let image = fs.read(INIT).expect("read init");
     files::mount(fs);

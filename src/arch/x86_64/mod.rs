@@ -2,12 +2,14 @@
 
 mod gdt;
 mod paging;
+mod pci;
 mod port;
 mod serial;
 mod trap;
 
 pub use crate::uefi::power_off;
 pub use paging::{AddressSpace, PAGE_SIZE, VirtAddr};
+pub use pci::{pci_read, pci_write};
 pub use serial::{init as init_console, write_bytes as console_write};
 pub use trap::enter_user;
 
