@@ -1,2 +1,7 @@
 [build]
 target = "x86_64-unknown-uefi"
+
+# Shows the display in a window and the serial console on the terminal.
+# The window stays open after the kernel powers off.
+[target.x86_64-unknown-uefi]
+runner = "./run.sh"

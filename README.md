@@ -1,15 +1,18 @@
 # rost
 
-A minimal operating system for the QEMU `virt` machine on aarch64,
-written in Rust with no dependencies outside the standard library. The
-kernel runs one user process at EL0, in its own address space, and
-serves it files from an ext2 root disk over virtio-blk. Programs are
-ordinary Rust programs using `std`, through a port of `std` to the
-kernel's system calls.
+A minimal operating system for x86_64 PCs, written in Rust with no
+dependencies outside the standard library. The kernel is a UEFI
+application: it takes memory and the display from the firmware, then
+runs one user process in ring 3, in its own address space, and serves it
+files from an ext2 file system on an NVMe drive. Programs are ordinary
+Rust programs using `std`, through a port of `std` to the kernel's
+system calls. QEMU runs it with the same firmware interface and the same
+kind of drive as a PC.
 
-- `src/` is the kernel: boot, MMU, exceptions, drivers, processes and
-  system calls. The display is a framebuffer handed over by a driver
-  in `src/display/`; so far QEMU's ramfb.
+- `src/` is the kernel: UEFI boot, drivers, processes and system calls.
+  `src/arch/` holds what is specific to x86_64, kept apart so another
+  architecture can join it. The display is a framebuffer handed over by
+  a driver in `src/display/`, so far UEFI's GOP.
 - `ext2/` and `freelist/` are `no_std` crates the kernel builds on, free
   of hardware so they are tested on the host.
 - `std/` is the port of `std` to `target_os = "rost"`, and the target
@@ -18,7 +21,9 @@ kernel's system calls.
 
 ## Running
 
-Needs `qemu-system-aarch64`, and e2fsprogs to build the root disk.
+Needs `qemu-system-x86_64` with UEFI firmware (OVMF, or the edk2 files
+Homebrew's QEMU ships; set `OVMF` to choose), and e2fsprogs to build
+the root disk. KVM is used when available.
 
 Build the `rost` toolchain once. It is a pinned nightly whose `std`
 source carries the port, linked into rustup:
@@ -31,9 +36,11 @@ Then build the apps, the root disk from `rootfs/` and the apps, and boot:
     ./mkdisk.sh
     cargo run
 
-The display opens in a window and the serial console prints on the
-terminal. Each boot bumps the count in `/boots` on the disk. When `init`
-exits the kernel powers off, and the window stays until closed.
+`run.sh` serves `target/esp` to the firmware as a FAT drive holding the
+kernel as `EFI/BOOT/BOOTX64.EFI`, and attaches `disk.img` as an NVMe
+drive. The display opens in a window and the serial console prints on
+the terminal. Each boot bumps the count in `/boots` on the disk. When
+`init` exits the kernel powers off, and the window stays until closed.
 
 ## Testing
 
