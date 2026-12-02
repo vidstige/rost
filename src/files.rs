@@ -97,7 +97,7 @@ impl Files {
 
     pub fn read(&mut self, fd: Fd, buf: &mut [u8]) -> Result<usize, Errno> {
         match self.get(fd)? {
-            Handle::Console => Ok(0),
+            Handle::Console => Ok(console::read(buf)),
             Handle::File { data, pos, .. } => {
                 let n = buf.len().min(data.len() - *pos);
                 buf[..n].copy_from_slice(&data[*pos..*pos + n]);

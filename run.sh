@@ -1,7 +1,8 @@
 #!/bin/sh
 # Boots a kernel .efi in QEMU under UEFI firmware, from a directory served
-# as a FAT drive, with disk.img as an NVMe drive. Cargo's runner; further
-# arguments go to QEMU. Set OVMF to pick the firmware.
+# as a FAT drive, with disk.img as an NVMe drive and a USB keyboard and
+# mouse. Cargo's runner; further arguments go to QEMU. Set OVMF to pick
+# the firmware.
 set -e
 cd "$(dirname "$0")"
 efi=$1
@@ -20,4 +21,5 @@ exec qemu-system-x86_64 -machine q35 -m 512M $accel \
     -drive format=raw,file=fat:rw:$esp \
     -drive file=disk.img,if=none,id=disk,format=raw \
     -device nvme,serial=rost,drive=disk \
+    -device qemu-xhci,id=usb -device usb-kbd,bus=usb.0 -device usb-mouse,bus=usb.0 \
     -serial stdio "$@"

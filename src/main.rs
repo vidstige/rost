@@ -13,12 +13,16 @@ mod frames;
 mod global;
 mod gpt;
 mod heap;
+mod input;
+mod keyboard;
+mod keymap;
 mod mmio;
 mod nvme;
 mod pci;
 mod process;
 mod syscall;
 mod uefi;
+mod usb;
 
 use core::panic::PanicInfo;
 use display::Framebuffer;
@@ -52,6 +56,7 @@ pub fn kmain(display: Option<Framebuffer>) -> ! {
         console::attach(Terminal::new(fb, top, INK, BACKGROUND));
     }
     println!("rost booted");
+    input::init();
     let disk = Nvme::find().expect("no NVMe disk");
     let root = Partition::find(disk, &gpt::LINUX).expect("no Linux partition");
     let mut fs = Fs::mount(root).expect("mount root");

@@ -14,11 +14,14 @@ interface and the same kind of drive as a PC.
   architecture can join it. The display is a framebuffer handed over by
   a driver in `src/display/`, so far UEFI's GOP. The kernel console
   writes on it, in Terminus Font from `fonts/`, and on the serial port.
+  It reads lines typed on USB keyboards, through the xHCI driver in
+  `src/usb/`, with a Swedish layout.
 - `ext2/` and `freelist/` are `no_std` crates the kernel builds on, free
   of hardware so they are tested on the host.
 - `std/` is the port of `std` to `target_os = "rost"`, and the target
   spec programs are built for.
-- `apps/` holds the programs. `init` is the first and only process.
+- `apps/` holds the programs. `init` is the first and only process, a
+  small shell with `ls` and `cat`.
 
 ## Running
 
@@ -40,9 +43,10 @@ Then build the apps, the root disk from `rootfs/` and the apps, and boot:
 `run.sh` serves `target/esp` to the firmware as a FAT drive holding the
 kernel as `EFI/BOOT/BOOTX64.EFI`, and attaches `disk.img` as an NVMe
 drive. The display opens in a window, and the serial port prints on the
-terminal. Each boot bumps the count in `/boots` on the disk. When
-`init` exits, or the kernel panics, the machine halts and leaves the
-screen to be read.
+terminal. Each boot bumps the count in `/boots` on the disk. Type in
+the window; QEMU gives the guest a USB keyboard and mouse. When `init`
+exits, or the kernel panics, the machine halts and leaves the screen to
+be read.
 
 ## Testing
 
