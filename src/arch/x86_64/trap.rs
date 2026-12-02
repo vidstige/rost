@@ -107,6 +107,7 @@ stub 29, 1
 stub 30, 1
 stub 31, 0
 
+.global syscall_entry
 syscall_entry:
     mov [rip + {user_stack}], rsp
     mov rsp, [rip + {kernel_stack}]
@@ -139,6 +140,8 @@ trap_common:
     cld
     call {handle_trap}
 
+// Global, since enter_user jumps here from wherever it is inlined.
+.global trap_return
 trap_return:
     pop r15
     pop r14
