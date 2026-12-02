@@ -41,7 +41,8 @@ Then build the apps, the root disk from `rootfs/` and the apps, and boot:
 kernel as `EFI/BOOT/BOOTX64.EFI`, and attaches `disk.img` as an NVMe
 drive. The display opens in a window, and the serial port prints on the
 terminal. Each boot bumps the count in `/boots` on the disk. When
-`init` exits the kernel powers off, and the window stays until closed.
+`init` exits, or the kernel panics, the machine halts and leaves the
+screen to be read.
 
 ## Testing
 

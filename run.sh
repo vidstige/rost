@@ -20,4 +20,4 @@ exec qemu-system-x86_64 -machine q35 -m 512M $accel \
     -drive format=raw,file=fat:rw:$esp \
     -drive file=disk.img,if=none,id=disk,format=raw \
     -device nvme,serial=rost,drive=disk \
-    -serial stdio -no-shutdown "$@"
+    -serial stdio "$@"

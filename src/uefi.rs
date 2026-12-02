@@ -1,6 +1,6 @@
 //! Booting from UEFI firmware, as a UEFI application. The kernel takes
 //! memory and the display from the firmware's boot services, leaves
-//! them, and keeps the runtime services to power off.
+//! them.
 
 use crate::global::Global;
 use crate::{arch, display, frames, heap};
@@ -15,7 +15,6 @@ pub type Status = usize;
 const SUCCESS: Status = 0;
 const ALLOCATE_ANY_PAGES: u32 = 0;
 const LOADER_DATA: u32 = 2;
-const RESET_SHUTDOWN: u32 = 2;
 /// UEFI pages are 4 KiB whatever the architecture.
 const UEFI_PAGE_SIZE: usize = 4096;
 
@@ -42,7 +41,7 @@ pub struct SystemTable {
     firmware_revision: u32,
     /// Handles and protocols of the text console's in, out and error.
     console: [usize; 6],
-    runtime: &'static RuntimeServices,
+    _runtime: usize,
     boot: &'static BootServices,
 }
 
@@ -66,15 +65,7 @@ struct BootServices {
     locate_protocol: unsafe extern "efiapi" fn(&Guid, *const c_void, &mut *const c_void) -> Status,
 }
 
-#[repr(C)]
-struct RuntimeServices {
-    header: Header,
-    _time_to_monotonic_count: [usize; 10],
-    reset_system: unsafe extern "efiapi" fn(u32, Status, usize, *const c_void) -> !,
-}
-
 static BOOT: Global<Option<&'static BootServices>> = Global::new(None);
-static RUNTIME: Global<Option<&'static RuntimeServices>> = Global::new(None);
 
 fn boot() -> &'static BootServices {
     BOOT.get().expect("boot services are gone")
@@ -118,16 +109,10 @@ fn exit_boot_services(image: Handle) {
     *BOOT.get() = None;
 }
 
-pub fn power_off() -> ! {
-    let runtime = RUNTIME.get().expect("no runtime services");
-    unsafe { (runtime.reset_system)(RESET_SHUTDOWN, SUCCESS, 0, null()) }
-}
-
 #[unsafe(no_mangle)]
 extern "efiapi" fn efi_main(image: Handle, system: &'static SystemTable) -> Status {
     arch::init_console();
     *BOOT.get() = Some(system.boot);
-    *RUNTIME.get() = Some(system.runtime);
     heap::init(allocate(HEAP_SIZE));
     frames::init(allocate(FRAMES_SIZE));
     let display = display::find();

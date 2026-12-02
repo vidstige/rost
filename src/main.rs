@@ -61,5 +61,5 @@ pub fn kmain(display: Option<Framebuffer>) -> ! {
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     println!("panic: {info}");
-    arch::power_off()
+    arch::halt()
 }

@@ -89,5 +89,5 @@ pub fn current() -> &'static mut Process {
 
 pub fn exit(code: i32) -> ! {
     println!("process exited with code {code}");
-    arch::power_off()
+    arch::halt()
 }
