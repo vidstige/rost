@@ -1,5 +1,6 @@
-//! System calls: `svc #0` with the number in x8 and arguments in x0..x2.
-//! The result goes back in x0, as a negated `Errno` on failure. Numbers,
+//! System calls: the number and up to three arguments, from registers the
+//! architecture picks. The result goes back as a negated `Errno` on
+//! failure. Numbers,
 //! codes and open flags must match std/sys/pal/rost/syscall.rs.
 
 use crate::files::Files;
