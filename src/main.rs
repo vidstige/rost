@@ -10,6 +10,7 @@ mod elf;
 mod files;
 mod frames;
 mod global;
+mod gpt;
 mod heap;
 mod nvme;
 mod pci;
@@ -20,6 +21,7 @@ mod uefi;
 use core::panic::PanicInfo;
 use display::Framebuffer;
 use ext2::Fs;
+use gpt::Partition;
 use process::Process;
 use nvme::Nvme;
 
@@ -46,7 +48,8 @@ pub fn kmain(display: Option<Framebuffer>) -> ! {
         draw_splash(&mut fb);
     }
     let disk = Nvme::find().expect("no NVMe disk");
-    let mut fs = Fs::mount(disk).expect("mount root");
+    let root = Partition::find(disk, &gpt::LINUX).expect("no Linux partition");
+    let mut fs = Fs::mount(root).expect("mount root");
     let image = fs.read(INIT).expect("read init");
     files::mount(fs);
     Process::load(&image).expect("load init").run()

@@ -4,10 +4,10 @@ A minimal operating system for x86_64 PCs, written in Rust with no
 dependencies outside the standard library. The kernel is a UEFI
 application: it takes memory and the display from the firmware, then
 runs one user process in ring 3, in its own address space, and serves it
-files from an ext2 file system on an NVMe drive. Programs are ordinary
-Rust programs using `std`, through a port of `std` to the kernel's
-system calls. QEMU runs it with the same firmware interface and the same
-kind of drive as a PC.
+files from an ext2 file system in the Linux partition of an NVMe drive.
+Programs are ordinary Rust programs using `std`, through a port of `std`
+to the kernel's system calls. QEMU runs it with the same firmware
+interface and the same kind of drive as a PC.
 
 - `src/` is the kernel: UEFI boot, drivers, processes and system calls.
   `src/arch/` holds what is specific to x86_64, kept apart so another
@@ -22,8 +22,8 @@ kind of drive as a PC.
 ## Running
 
 Needs `qemu-system-x86_64` with UEFI firmware (OVMF, or the edk2 files
-Homebrew's QEMU ships; set `OVMF` to choose), and e2fsprogs to build
-the root disk. KVM is used when available.
+Homebrew's QEMU ships; set `OVMF` to choose), and sfdisk and e2fsprogs to
+build the root disk. KVM is used when available.
 
 Build the `rost` toolchain once. It is a pinned nightly whose `std`
 source carries the port, linked into rustup:

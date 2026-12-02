@@ -5,6 +5,7 @@
 use crate::global::Global;
 use crate::arch;
 use crate::syscall::Errno;
+use crate::gpt::Partition;
 use crate::nvme::Nvme;
 use alloc::string::String;
 use alloc::vec;
@@ -18,13 +19,15 @@ pub const OPEN_CREATE: usize = 4;
 pub const OPEN_TRUNCATE: usize = 8;
 pub const OPEN_APPEND: usize = 16;
 
-static ROOT: Global<Option<Fs<Nvme>>> = Global::new(None);
+pub type Root = Fs<Partition<Nvme>>;
 
-pub fn mount(fs: Fs<Nvme>) {
+static ROOT: Global<Option<Root>> = Global::new(None);
+
+pub fn mount(fs: Root) {
     *ROOT.get() = Some(fs);
 }
 
-fn root() -> &'static mut Fs<Nvme> {
+fn root() -> &'static mut Root {
     ROOT.get().as_mut().expect("no root file system")
 }
 
