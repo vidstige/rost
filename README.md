@@ -9,6 +9,8 @@ Programs are ordinary Rust programs using `std`, through a port of `std`
 to the kernel's system calls. QEMU runs it with the same firmware
 interface and the same kind of drive as a PC.
 
+![rost booted in QEMU, running its shell](docs/screenshot.png)
+
 - `src/` is the kernel: UEFI boot, drivers, processes and system calls.
   `src/arch/` holds what is specific to x86_64, kept apart so another
   architecture can join it. The display is a framebuffer handed over by
