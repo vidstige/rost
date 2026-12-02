@@ -6,6 +6,7 @@ extern crate alloc;
 mod boot;
 mod elf;
 mod exception;
+mod files;
 mod global;
 mod heap;
 mod mmu;
@@ -32,6 +33,7 @@ extern "C" fn kmain() -> ! {
     let disk = VirtioBlk::find().expect("no virtio-blk disk");
     let mut fs = Fs::mount(disk).expect("mount root");
     let image = fs.read(INIT).expect("read init");
+    files::mount(fs);
     Process::load(&image).expect("load init").run()
 }
 

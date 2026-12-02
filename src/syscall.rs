@@ -1,51 +1,81 @@
 //! System calls: `svc #0` with the number in x8 and arguments in x0..x2.
-//! The result goes back in x0, as a negated `Errno` on failure. Numbers
-//! and codes must match std/sys/pal/rost/syscall.rs.
+//! The result goes back in x0, as a negated `Errno` on failure. Numbers,
+//! codes and open flags must match std/sys/pal/rost/syscall.rs.
 
+use crate::files::Files;
 use crate::process::{self, USER_END, USER_START};
-use crate::uart;
 
 const EXIT: u64 = 0;
 const WRITE: u64 = 1;
+const READ: u64 = 2;
+const OPEN: u64 = 3;
+const CLOSE: u64 = 4;
+const READ_DIR: u64 = 5;
 const MAP: u64 = 6;
-
-const STDOUT: u64 = 1;
-const STDERR: u64 = 2;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Errno {
+    NotFound = 1,
+    NotADirectory = 2,
+    IsADirectory = 3,
     InvalidInput = 4,
     NoSpace = 5,
+    Io = 6,
     BadFd = 7,
     Unsupported = 8,
 }
 
-/// The process's memory at `ptr`, if it lies in user space.
-fn user_bytes<'a>(ptr: u64, len: u64) -> Result<&'a [u8], Errno> {
-    let (start, len) = (ptr as usize, len as usize);
-    // Empty slices may have any address.
-    if len == 0 {
-        return Ok(&[]);
+impl From<ext2::Error> for Errno {
+    fn from(e: ext2::Error) -> Self {
+        use ext2::Error::*;
+        match e {
+            NotFound => Errno::NotFound,
+            NotDir => Errno::NotADirectory,
+            IsDir => Errno::IsADirectory,
+            NoSpace => Errno::NoSpace,
+            InvalidName => Errno::InvalidInput,
+            Io | BadMagic | Unsupported | Corrupt => Errno::Io,
+        }
     }
+}
+
+/// The process's memory at `ptr`, if it lies in user space.
+fn user_range(ptr: u64, len: u64) -> Result<(usize, usize), Errno> {
+    let (start, len) = (ptr as usize, len as usize);
     let end = start.checked_add(len).ok_or(Errno::InvalidInput)?;
-    if start < USER_START || end > USER_END {
+    // Empty slices may have any address.
+    if len > 0 && (start < USER_START || end > USER_END) {
         return Err(Errno::InvalidInput);
     }
+    Ok((start, len))
+}
+
+fn user_bytes<'a>(ptr: u64, len: u64) -> Result<&'a [u8], Errno> {
+    let (start, len) = user_range(ptr, len)?;
     Ok(unsafe { core::slice::from_raw_parts(start as *const u8, len) })
 }
 
-fn write(fd: u64, bytes: &[u8]) -> Result<usize, Errno> {
-    match fd {
-        STDOUT | STDERR => uart::write_bytes(bytes),
-        _ => return Err(Errno::BadFd),
-    }
-    Ok(bytes.len())
+fn user_bytes_mut<'a>(ptr: u64, len: u64) -> Result<&'a mut [u8], Errno> {
+    let (start, len) = user_range(ptr, len)?;
+    Ok(unsafe { core::slice::from_raw_parts_mut(start as *mut u8, len) })
+}
+
+fn user_str<'a>(ptr: u64, len: u64) -> Result<&'a str, Errno> {
+    core::str::from_utf8(user_bytes(ptr, len)?).map_err(|_| Errno::InvalidInput)
+}
+
+fn files() -> &'static mut Files {
+    &mut process::current().files
 }
 
 fn call(n: u64, [a, b, c]: [u64; 3]) -> Result<usize, Errno> {
     match n {
         EXIT => process::exit(a as i32),
-        WRITE => write(a, user_bytes(b, c)?),
+        WRITE => files().write(a as usize, user_bytes(b, c)?),
+        READ => files().read(a as usize, user_bytes_mut(b, c)?),
+        OPEN => files().open(user_str(a, b)?, c as usize),
+        CLOSE => files().close(a as usize),
+        READ_DIR => files().read_dir(a as usize, user_bytes_mut(b, c)?),
         MAP => process::current().map(a as usize).ok_or(Errno::NoSpace),
         _ => Err(Errno::Unsupported),
     }

@@ -3,6 +3,7 @@
 //! powers off when it exits.
 
 use crate::exception;
+use crate::files::Files;
 use crate::global::Global;
 use crate::mmu::{AddressSpace, PAGE_SIZE, VirtAddr};
 use crate::{elf, println, psci};
@@ -18,6 +19,7 @@ pub struct Process {
     space: AddressSpace,
     entry: VirtAddr,
     next_map: VirtAddr,
+    pub files: Files,
 }
 
 static CURRENT: Global<Option<Process>> = Global::new(None);
@@ -50,7 +52,7 @@ impl Process {
             let to = s.vaddr as *mut u8;
             unsafe { core::ptr::copy_nonoverlapping(data.as_ptr(), to, data.len()) };
         }
-        Some(Self { space, entry: elf.entry, next_map: MAP_START })
+        Some(Self { space, entry: elf.entry, next_map: MAP_START, files: Files::new() })
     }
 
     /// Fresh zeroed memory of at least `len` bytes.
