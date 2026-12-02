@@ -13,6 +13,9 @@ const CLOSE: u64 = 4;
 const READ_DIR: u64 = 5;
 const MAP: u64 = 6;
 
+/// Longer paths are refused before the kernel copies them.
+const MAX_PATH: u64 = 4096;
+
 #[derive(Clone, Copy, Debug)]
 pub enum Errno {
     NotFound = 1,
@@ -60,7 +63,10 @@ fn user_bytes_mut<'a>(ptr: u64, len: u64) -> Result<&'a mut [u8], Errno> {
     Ok(unsafe { core::slice::from_raw_parts_mut(start as *mut u8, len) })
 }
 
-fn user_str<'a>(ptr: u64, len: u64) -> Result<&'a str, Errno> {
+fn user_path<'a>(ptr: u64, len: u64) -> Result<&'a str, Errno> {
+    if len > MAX_PATH {
+        return Err(Errno::InvalidInput);
+    }
     core::str::from_utf8(user_bytes(ptr, len)?).map_err(|_| Errno::InvalidInput)
 }
 
@@ -73,7 +79,7 @@ fn call(n: u64, [a, b, c]: [u64; 3]) -> Result<usize, Errno> {
         EXIT => process::exit(a as i32),
         WRITE => files().write(a as usize, user_bytes(b, c)?),
         READ => files().read(a as usize, user_bytes_mut(b, c)?),
-        OPEN => files().open(user_str(a, b)?, c as usize),
+        OPEN => files().open(user_path(a, b)?, c as usize),
         CLOSE => files().close(a as usize),
         READ_DIR => files().read_dir(a as usize, user_bytes_mut(b, c)?),
         MAP => process::current().map(a as usize).ok_or(Errno::NoSpace),

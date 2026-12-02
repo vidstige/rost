@@ -111,6 +111,8 @@ impl Files {
             Handle::File { path, data, pos, writable: true } => {
                 let end = *pos + bytes.len();
                 if data.len() < end {
+                    let more = end - data.len();
+                    data.try_reserve(more).map_err(|_| Errno::NoSpace)?;
                     data.resize(end, 0);
                 }
                 data[*pos..end].copy_from_slice(bytes);
