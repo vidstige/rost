@@ -20,9 +20,8 @@ interface and the same kind of drive as a PC.
   The kernel console writes on it, in Terminus Font from
   `kernel/fonts/`, and on the serial port. It reads lines typed on USB
   keyboards, through the xHCI driver in `kernel/src/usb/`, with a
-  Swedish layout.
-- `lib/` holds `ext2` and `freelist`, `no_std` crates the kernel builds
-  on, free of hardware so they are tested on the host.
+  Swedish layout. `kernel/ext2/` and `kernel/freelist/` are `no_std`
+  crates it builds on, free of hardware so they are tested on the host.
 - `std/` is the port of `std` to `target_os = "rost"`, and the target
   spec programs are built for.
 - `apps/` holds the programs. `init` is the first and only process, a
@@ -80,5 +79,5 @@ writes the root disk. Then boot from the other stick.
 
     cargo test -p ext2 -p freelist --target host-tuple
 
-The ext2 tests read `lib/ext2/fixture.img`, which
-`lib/ext2/fixture.sh` rebuilds.
+The ext2 tests read `kernel/ext2/fixture.img`, which
+`kernel/ext2/fixture.sh` rebuilds.

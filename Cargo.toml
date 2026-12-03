@@ -1,4 +1,4 @@
 [workspace]
-members = ["kernel", "lib/ext2", "lib/freelist"]
+members = ["kernel", "kernel/ext2", "kernel/freelist"]
 default-members = ["kernel"]
 resolver = "3"
