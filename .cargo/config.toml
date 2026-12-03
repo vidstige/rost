@@ -2,6 +2,6 @@
 target = "x86_64-unknown-uefi"
 
 # Shows the display in a window and the serial console on the terminal.
-# The window stays open after the kernel powers off.
+# The window stays open after the kernel halts.
 [target.x86_64-unknown-uefi]
 runner = "tools/run.sh"
