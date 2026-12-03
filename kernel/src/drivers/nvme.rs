@@ -2,9 +2,7 @@
 //! I/O queue, polled, one command at a time. Transfers go through a page
 //! of the driver's own, so callers' buffers need no alignment.
 
-use crate::dma::Page;
-use crate::mmio::Mmio;
-use crate::pci;
+use crate::drivers::{dma::Page, mmio::Mmio, pci};
 use alloc::boxed::Box;
 use core::ptr::read_volatile;
 use core::sync::atomic::{Ordering::SeqCst, fence};

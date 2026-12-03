@@ -6,7 +6,7 @@ use crate::global::Global;
 use crate::console;
 use crate::syscall::Errno;
 use crate::gpt::Partition;
-use crate::nvme::Nvme;
+use crate::drivers::nvme::Nvme;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;

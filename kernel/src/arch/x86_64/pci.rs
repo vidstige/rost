@@ -1,7 +1,7 @@
 //! PCI configuration space, through the legacy I/O ports.
 
 use super::port::{Port, in32, out32};
-use crate::pci::Location;
+use crate::drivers::pci::Location;
 
 const ADDRESS: Port = 0xcf8;
 const DATA: Port = 0xcfc;

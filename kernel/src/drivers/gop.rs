@@ -1,7 +1,7 @@
 //! UEFI's graphics output protocol: the framebuffer the firmware set up,
 //! which stays when boot services are left.
 
-use super::{Color, Framebuffer};
+use crate::display::{Color, Framebuffer};
 use crate::uefi::{self, Guid};
 
 const GUID: Guid = Guid(

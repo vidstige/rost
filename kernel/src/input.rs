@@ -3,8 +3,8 @@
 
 use crate::global::Global;
 use crate::keyboard::Keyboard;
-use crate::usb::Protocol;
-use crate::usb::xhci::Xhci;
+use crate::drivers::usb::Protocol;
+use crate::drivers::usb::xhci::Xhci;
 use alloc::collections::VecDeque;
 
 struct Input {

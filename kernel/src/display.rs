@@ -3,7 +3,6 @@
 //! framebuffer; drawing needs no driver.
 
 mod font;
-mod gop;
 pub mod terminal;
 
 /// 0xRRGGBB, stored as XRGB8888.
@@ -35,5 +34,5 @@ impl Framebuffer {
 
 /// The first display a driver finds.
 pub fn find() -> Option<Framebuffer> {
-    gop::setup()
+    crate::drivers::gop::setup()
 }

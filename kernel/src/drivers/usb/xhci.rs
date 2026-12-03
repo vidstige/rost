@@ -6,9 +6,8 @@
 mod ring;
 
 use super::{BootInterface, Protocol, Setup};
-use crate::dma::Page;
-use crate::mmio::Mmio;
-use crate::{pci, println, usb};
+use crate::drivers::{dma::Page, mmio::Mmio, pci, usb};
+use crate::println;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use ring::{EventRing, Ring, Trb};

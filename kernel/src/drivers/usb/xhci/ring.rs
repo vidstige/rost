@@ -3,7 +3,7 @@
 //! fills with events. A cycle bit in each TRB tells whose turn it is, and
 //! flips every lap.
 
-use crate::dma::Page;
+use crate::drivers::dma::Page;
 use alloc::boxed::Box;
 use core::ptr::{read_volatile, write_volatile};
 use core::sync::atomic::{Ordering::SeqCst, fence};

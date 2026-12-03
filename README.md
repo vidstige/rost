@@ -13,15 +13,15 @@ interface and the same kind of drive as a PC.
 
 ## Layout
 
-- `kernel/` is the kernel: UEFI boot, drivers, processes and system
-  calls. `kernel/src/arch/` holds what is specific to x86_64, kept apart
-  so another architecture can join it. The display is a framebuffer
-  handed over by a driver in `kernel/src/display/`, so far UEFI's GOP.
-  The kernel console writes on it, in Terminus Font from
-  `kernel/fonts/`, and on the serial port. It reads lines typed on USB
-  keyboards, through the xHCI driver in `kernel/src/usb/`, with a
-  Swedish layout. `kernel/ext2/` and `kernel/freelist/` are `no_std`
-  crates it builds on, free of hardware so they are tested on the host.
+- `kernel/` is the kernel: UEFI boot, memory, processes, system calls
+  and files. `kernel/src/arch/` holds what is specific to x86_64, kept
+  apart so another architecture can join it, and `kernel/src/drivers/`
+  the device drivers: PCI, NVMe, xHCI USB and UEFI's GOP, which hands
+  over the display as a framebuffer. The kernel console draws on it, in
+  Terminus Font from `kernel/fonts/`, and writes on the serial port. It
+  reads lines typed on USB keyboards, with a Swedish layout.
+  `kernel/ext2/` and `kernel/freelist/` are `no_std` crates it builds
+  on, free of hardware so they are tested on the host.
 - `std/` is the port of `std` to `target_os = "rost"`, and the target
   spec programs are built for.
 - `apps/` holds the programs. `init` is the first and only process, a
