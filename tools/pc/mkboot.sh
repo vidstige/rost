@@ -4,7 +4,7 @@
 # kernel built with cargo build --release unless given another. Needs
 # sfdisk, mkfs.fat and mtools.
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 efi=${1:-target/x86_64-unknown-uefi/release/rost.efi}
 image=target/rost-boot.img
 part=target/esp.img

@@ -4,7 +4,7 @@
 # mouse. Cargo's runner; further arguments go to QEMU. Set OVMF to pick
 # the firmware.
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 efi=$1
 shift
 esp=target/esp
