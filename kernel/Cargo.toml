@@ -6,3 +6,11 @@ edition = "2024"
 [dependencies]
 ext2 = { path = "ext2" }
 freelist = { path = "freelist" }
+
+# A no_std kernel has no test harness; this keeps rust-analyzer's
+# check --all-targets from building one.
+[[bin]]
+name = "rost"
+path = "src/main.rs"
+test = false
+bench = false
