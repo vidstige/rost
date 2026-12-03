@@ -26,9 +26,10 @@ interface and the same kind of drive as a PC.
   spec programs are built for.
 - `apps/` holds the programs. `init` is the first and only process, a
   small shell with `ls` and `cat`.
-- `rootfs/` holds the files put on the root disk besides the apps.
-- `tools/` holds the scripts that build the root disk and boot it in
-  QEMU, and in `tools/pc/` those that put rost on a PC.
+- `image/` builds the images rost boots from: the root disk, with the
+  files in `image/rootfs/` besides the apps, and in `image/pc/` the USB
+  sticks that put rost on a PC. `image/run.sh` boots the root disk in
+  QEMU.
 
 ## Running
 
@@ -41,13 +42,14 @@ source carries the port, linked into rustup:
 
     ./std/toolchain.sh
 
-Then build the apps, the root disk from `rootfs/` and the apps, and boot:
+Then build the apps, the root disk from `image/rootfs/` and the apps,
+and boot:
 
     (cd apps && cargo build --release)
-    ./tools/mkdisk.sh
+    ./image/mkdisk.sh
     cargo run
 
-`tools/run.sh` serves `target/esp` to the firmware as a FAT drive
+`image/run.sh` serves `target/esp` to the firmware as a FAT drive
 holding the kernel as `EFI/BOOT/BOOTX64.EFI`, and attaches
 `target/disk.img` as an NVMe drive. The display opens in a window, and
 the serial port prints on the terminal. Each boot bumps the count in
@@ -63,8 +65,8 @@ kernel. Secure Boot must be off. After building the apps and the root
 disk as above, build both images on Linux, with xorriso, mtools and curl:
 
     cargo build --release
-    ./tools/pc/mksetup.sh  # target/rost-setup.iso: Alpine and the root disk
-    ./tools/pc/mkboot.sh   # target/rost-boot.img: the kernel, for the firmware
+    ./image/pc/mksetup.sh  # target/rost-setup.iso: Alpine and the root disk
+    ./image/pc/mkboot.sh   # target/rost-boot.img: the kernel, for the firmware
 
 Write each to a stick with balenaEtcher, or with `dd`; on macOS, after
 `diskutil unmountDisk /dev/diskN`:

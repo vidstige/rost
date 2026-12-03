@@ -1,11 +1,12 @@
 #!/bin/sh
 # Builds target/disk.img, the root disk: a GPT with one Linux partition
-# holding an ext2 file system of rootfs/ plus the apps, built beforehand
-# with cargo build --release in apps/. Needs sfdisk and e2fsprogs.
+# holding an ext2 file system of image/rootfs/ plus the apps, built
+# beforehand with cargo build --release in apps/. Needs sfdisk and
+# e2fsprogs.
 set -e
 cd "$(dirname "$0")/.."
 root=$(mktemp -d)
-cp -R rootfs/. "$root"
+cp -R image/rootfs/. "$root"
 mkdir "$root/bin"
 cp apps/target/x86_64-unknown-rost/release/init "$root/bin"
 disk=target/disk.img

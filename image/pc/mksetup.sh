@@ -13,5 +13,5 @@ mkdir -p target
 echo "$sha256  target/$alpine" | sha256sum -c --quiet
 rm -f target/rost-setup.iso
 xorriso -indev target/$alpine -outdev target/rost-setup.iso \
-    -map target/disk.img /rost/disk.img -map tools/pc/setup.sh /rost/setup.sh \
+    -map target/disk.img /rost/disk.img -map image/pc/setup.sh /rost/setup.sh \
     -boot_image any replay 2>/dev/null
