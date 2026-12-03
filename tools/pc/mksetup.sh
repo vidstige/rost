@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds target/rost-setup.iso, for a USB stick: Alpine Linux with
 # disk.img and setup.sh added under /rost, to put rost's root disk on a
-# PC's NVMe drive. Needs curl, xorriso and disk.img from mkdisk.sh.
+# PC's NVMe drive. Needs curl, xorriso and target/disk.img from
+# mkdisk.sh.
 set -e
 cd "$(dirname "$0")/../.."
 alpine=alpine-standard-3.24.4-x86_64.iso
@@ -12,5 +13,5 @@ mkdir -p target
 echo "$sha256  target/$alpine" | sha256sum -c --quiet
 rm -f target/rost-setup.iso
 xorriso -indev target/$alpine -outdev target/rost-setup.iso \
-    -map disk.img /rost/disk.img -map tools/pc/setup.sh /rost/setup.sh \
+    -map target/disk.img /rost/disk.img -map tools/pc/setup.sh /rost/setup.sh \
     -boot_image any replay 2>/dev/null

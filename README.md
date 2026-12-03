@@ -49,22 +49,22 @@ Then build the apps, the root disk from `rootfs/` and the apps, and boot:
     cargo run
 
 `tools/run.sh` serves `target/esp` to the firmware as a FAT drive
-holding the kernel as `EFI/BOOT/BOOTX64.EFI`, and attaches `disk.img` as
-an NVMe drive. The display opens in a window, and the serial port prints on the
-terminal. Each boot bumps the count in `/boots` on the disk. Type in
-the window; QEMU gives the guest a USB keyboard and mouse. When `init`
-exits, or the kernel panics, the machine halts and leaves the screen to
-be read.
+holding the kernel as `EFI/BOOT/BOOTX64.EFI`, and attaches
+`target/disk.img` as an NVMe drive. The display opens in a window, and
+the serial port prints on the terminal. Each boot bumps the count in
+`/boots` on the disk. Type in the window; QEMU gives the guest a USB
+keyboard and mouse. When `init` exits, or the kernel panics, the machine
+halts and leaves the screen to be read.
 
 ## Running on a PC
 
 Two USB sticks put rost on a PC with UEFI firmware, such as an Intel
 NUC: one writes the root disk to its NVMe drive, the other boots the
-kernel. Secure Boot must be off. After building the apps and `disk.img`
-as above, build both images on Linux, with xorriso, mtools and curl:
+kernel. Secure Boot must be off. After building the apps and the root
+disk as above, build both images on Linux, with xorriso, mtools and curl:
 
     cargo build --release
-    ./tools/pc/mksetup.sh  # target/rost-setup.iso: Alpine Linux and disk.img
+    ./tools/pc/mksetup.sh  # target/rost-setup.iso: Alpine and the root disk
     ./tools/pc/mkboot.sh   # target/rost-boot.img: the kernel, for the firmware
 
 Write each to a stick with balenaEtcher, or with `dd`; on macOS, after
