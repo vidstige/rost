@@ -1,7 +1,7 @@
 //! USB boot keyboards: reports of the keys held become the characters of
 //! keys as they go down. No key repeat.
 
-use crate::keymap;
+use super::keymap;
 use alloc::vec::Vec;
 
 /// Usages below this report errors, such as too many keys held.

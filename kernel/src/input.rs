@@ -1,10 +1,12 @@
 //! Input from USB: characters typed on keyboards, polled for while a
 //! process waits for them.
 
+mod keyboard;
+mod keymap;
+
+use crate::drivers::usb::{Protocol, xhci::Xhci};
 use crate::global::Global;
-use crate::keyboard::Keyboard;
-use crate::drivers::usb::Protocol;
-use crate::drivers::usb::xhci::Xhci;
+use keyboard::Keyboard;
 use alloc::collections::VecDeque;
 
 struct Input {

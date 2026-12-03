@@ -14,8 +14,6 @@ mod global;
 mod gpt;
 mod heap;
 mod input;
-mod keyboard;
-mod keymap;
 mod process;
 mod syscall;
 mod uefi;
