@@ -1,0 +1,8 @@
+[package]
+name = "rost"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ext2 = { path = "../lib/ext2" }
+freelist = { path = "../lib/freelist" }

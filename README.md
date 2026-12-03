@@ -11,19 +11,23 @@ interface and the same kind of drive as a PC.
 
 ![rost booted in QEMU, running its shell](docs/screenshot.png)
 
-- `src/` is the kernel: UEFI boot, drivers, processes and system calls.
-  `src/arch/` holds what is specific to x86_64, kept apart so another
-  architecture can join it. The display is a framebuffer handed over by
-  a driver in `src/display/`, so far UEFI's GOP. The kernel console
-  writes on it, in Terminus Font from `fonts/`, and on the serial port.
-  It reads lines typed on USB keyboards, through the xHCI driver in
-  `src/usb/`, with a Swedish layout.
-- `ext2/` and `freelist/` are `no_std` crates the kernel builds on, free
-  of hardware so they are tested on the host.
+## Layout
+
+- `kernel/` is the kernel: UEFI boot, drivers, processes and system
+  calls. `kernel/src/arch/` holds what is specific to x86_64, kept apart
+  so another architecture can join it. The display is a framebuffer
+  handed over by a driver in `kernel/src/display/`, so far UEFI's GOP.
+  The kernel console writes on it, in Terminus Font from
+  `kernel/fonts/`, and on the serial port. It reads lines typed on USB
+  keyboards, through the xHCI driver in `kernel/src/usb/`, with a
+  Swedish layout.
+- `lib/` holds `ext2` and `freelist`, `no_std` crates the kernel builds
+  on, free of hardware so they are tested on the host.
 - `std/` is the port of `std` to `target_os = "rost"`, and the target
   spec programs are built for.
 - `apps/` holds the programs. `init` is the first and only process, a
   small shell with `ls` and `cat`.
+- `rootfs/` holds the files put on the root disk besides the apps.
 
 ## Running
 
@@ -74,5 +78,5 @@ writes the root disk. Then boot from the other stick.
 
     cargo test -p ext2 -p freelist --target host-tuple
 
-The ext2 tests read `ext2/fixture.img`, which `ext2/fixture.sh`
-rebuilds.
+The ext2 tests read `lib/ext2/fixture.img`, which
+`lib/ext2/fixture.sh` rebuilds.

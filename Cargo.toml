@@ -1,11 +1,4 @@
-[package]
-name = "rost"
-version = "0.1.0"
-edition = "2024"
-
 [workspace]
-members = ["ext2", "freelist"]
-
-[dependencies]
-ext2 = { path = "ext2" }
-freelist = { path = "freelist" }
+members = ["kernel", "lib/ext2", "lib/freelist"]
+default-members = ["kernel"]
+resolver = "3"
