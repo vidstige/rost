@@ -28,8 +28,8 @@ interface and the same kind of drive as a PC.
   small shell with `ls` and `cat`.
 - `image/` builds the images rost boots from: the root disk, with the
   files in `image/rootfs/` besides the apps, and in `image/pc/` the USB
-  sticks that put rost on a PC. `image/run.sh` boots the root disk in
-  QEMU.
+  stick that installs rost on a PC. `image/run.sh` boots the root disk
+  in QEMU.
 
 ## Running
 
@@ -59,23 +59,24 @@ halts and leaves the screen to be read.
 
 ## Running on a PC
 
-Two USB sticks put rost on a PC with UEFI firmware, such as an Intel
-NUC: one writes the root disk to its NVMe drive, the other boots the
-kernel. Secure Boot must be off. After building the apps and the root
-disk as above, build both images on Linux, with xorriso, mtools and curl:
+A USB stick installs rost on a PC with UEFI firmware, such as an Intel
+NUC, which then boots it from its NVMe drive. Secure Boot must be off.
+After building the apps and the root disk as above, build the stick's
+image on Linux, with xorriso, mkfs.fat, mtools and curl:
 
     cargo build --release
-    ./image/pc/mksetup.sh  # target/rost-setup.iso: Alpine and the root disk
-    ./image/pc/mkboot.sh   # target/rost-boot.img: the kernel, for the firmware
+    ./image/pc/mksetup.sh  # target/rost-setup.iso: Alpine, rost, setup.sh
 
-Write each to a stick with balenaEtcher, or with `dd`; on macOS, after
+Write it to a stick with balenaEtcher, or with `dd`; on macOS, after
 `diskutil unmountDisk /dev/diskN`:
 
     sudo dd if=target/rost-setup.iso of=/dev/rdiskN bs=4m
 
-Boot the PC from the setup stick (F10 on a NUC), log in as `root` and
-run `sh /media/*/rost/setup.sh`. It asks, then erases the NVMe drive and
-writes the root disk. Then boot from the other stick.
+Boot the PC from the stick (F10 on a NUC), log in as `root` and run
+`sh /media/*/rost/setup.sh`. It asks, then erases the NVMe drive and
+writes the root disk, and the kernel to an EFI system partition, where
+the firmware looks for `EFI/BOOT/BOOTX64.EFI`. Remove the stick and
+reboot into rost.
 
 ## Testing
 
