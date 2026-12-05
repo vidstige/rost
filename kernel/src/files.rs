@@ -6,7 +6,7 @@ use crate::global::Global;
 use crate::console;
 use crate::syscall::Errno;
 use crate::gpt::Partition;
-use crate::drivers::nvme::Nvme;
+use crate::drive::Drive;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -19,7 +19,7 @@ pub const OPEN_CREATE: usize = 4;
 pub const OPEN_TRUNCATE: usize = 8;
 pub const OPEN_APPEND: usize = 16;
 
-pub type Root = Fs<Partition<Nvme>>;
+pub type Root = Fs<Partition<Drive>>;
 
 static ROOT: Global<Option<Root>> = Global::new(None);
 

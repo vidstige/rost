@@ -6,6 +6,7 @@ extern crate alloc;
 mod arch;
 mod console;
 mod display;
+mod drive;
 mod drivers;
 mod elf;
 mod files;
@@ -24,7 +25,6 @@ use display::terminal::Terminal;
 use ext2::Fs;
 use gpt::Partition;
 use process::Process;
-use drivers::nvme::Nvme;
 
 const INIT: &str = "/bin/init";
 const BACKGROUND: display::Color = 0x1e1e2e;
@@ -51,7 +51,7 @@ pub fn kmain(display: Option<Framebuffer>) -> ! {
     }
     println!("rost booted");
     input::init();
-    let disk = Nvme::find().expect("no NVMe disk");
+    let disk = drive::find().expect("no NVMe or SATA drive");
     let root = Partition::find(disk, &gpt::LINUX).expect("no Linux partition");
     let mut fs = Fs::mount(root).expect("mount root");
     let image = fs.read(INIT).expect("read init");
