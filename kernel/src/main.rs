@@ -49,7 +49,7 @@ pub fn kmain(display: Option<Framebuffer>) -> ! {
         let top = draw_splash(&mut fb);
         console::attach(Terminal::new(fb, top, INK, BACKGROUND));
     }
-    println!("rost booted");
+    println!("rost {} booted", env!("ROST_COMMIT"));
     input::init();
     let disk = drive::find().expect("no NVMe or SATA drive");
     let root = Partition::find(disk, &gpt::LINUX).expect("no Linux partition");
