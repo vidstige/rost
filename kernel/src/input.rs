@@ -6,6 +6,7 @@ mod keymap;
 
 use crate::drivers::usb::{Protocol, xhci::Xhci};
 use crate::global::Global;
+use crate::println;
 use keyboard::Keyboard;
 use alloc::collections::VecDeque;
 use alloc::vec::Vec;
@@ -21,6 +22,9 @@ static INPUT: Global<Option<Input>> = Global::new(None);
 pub fn init() {
     let usb = Xhci::all();
     let found = usb.iter().any(|usb| usb.has(Protocol::Keyboard));
+    if !found {
+        println!("input: no keyboard, so input ends at once");
+    }
     let keyboard = Keyboard::new();
     *INPUT.get() = found.then(|| Input { usb, keyboard, typed: VecDeque::new() });
 }

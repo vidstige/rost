@@ -320,11 +320,16 @@ impl Xhci {
         Some(())
     }
 
-    /// Sets up the device on `port`, if there is one, resetting the port
-    /// to enable it when needed.
-    fn attach(&mut self, port: u8) -> Option<()> {
-        let at = PORTS + 0x10 * (port as usize - 1);
-        if self.operational.read32(at) & (CONNECTED | ENABLED) == CONNECTED {
+    /// The status and control register of `port`, counted from 1.
+    fn port_register(port: u8) -> usize {
+        PORTS + 0x10 * (port as usize - 1)
+    }
+
+    /// Enables `port`, resetting it when needed, then addresses and
+    /// configures its device.
+    fn set_up(&mut self, port: u8) -> Option<(Device, Vec<BootInterface>)> {
+        let at = Self::port_register(port);
+        if self.operational.read32(at) & ENABLED == 0 {
             self.operational.write32(at, POWER | PORT_RESET);
             while self.operational.read32(at) & RESET_CHANGED == 0 {}
             self.operational.write32(at, POWER | RESET_CHANGED);
@@ -336,6 +341,22 @@ impl Xhci {
         }
         let mut device = self.address(port, status >> 10 & 0xf)?;
         let interfaces = self.configure(&mut device)?;
+        Some((device, interfaces))
+    }
+
+    /// Sets up the device on `port`, if there is one. Says on screen when
+    /// it cannot, as a PC has no serial port to tell.
+    fn attach(&mut self, port: u8) -> Option<()> {
+        if self.operational.read32(Self::port_register(port)) & CONNECTED == 0 {
+            return None;
+        }
+        let Some((device, interfaces)) = self.set_up(port) else {
+            println!("usb: port {port}: setup failed");
+            return None;
+        };
+        if interfaces.is_empty() {
+            println!("usb: port {port}: no keyboard or mouse");
+        }
         for interface in &interfaces {
             println!("usb: {:?} on port {port}", interface.protocol);
         }
@@ -359,6 +380,8 @@ impl Xhci {
     }
 
     fn start(device: pci::Device) -> Self {
+        let id = device.id();
+        println!("usb: xHCI {:04x}:{:04x}", id & 0xffff, id >> 16);
         device.enable();
         let base = Mmio(device.bar(0));
         take_from_firmware(base);
@@ -389,7 +412,7 @@ impl Xhci {
         operational.write32(COMMAND, RUN);
         let ports = 1..=(structure >> 24) as u8;
         for port in ports.clone() {
-            operational.write32(PORTS + 0x10 * (port as usize - 1), POWER);
+            operational.write32(Self::port_register(port), POWER);
         }
         // Long enough for devices to connect after the reset.
         xhci.sleep(200);

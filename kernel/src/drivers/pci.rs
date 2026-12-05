@@ -46,6 +46,11 @@ impl Device {
         (high as usize) << 32 | (low & !BAR_FLAGS) as usize
     }
 
+    /// The vendor in the low half, the device in the high.
+    pub fn id(&self) -> u32 {
+        pci_read(self.0, VENDOR)
+    }
+
     /// Lets the device answer memory accesses and do DMA.
     pub fn enable(&self) {
         let command = pci_read(self.0, COMMAND);
