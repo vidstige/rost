@@ -1,5 +1,5 @@
-//! Input from USB: characters typed on keyboards, polled for while a
-//! process waits for them.
+//! Input from USB: characters typed on keyboards, on any controller,
+//! polled for while a process waits for them.
 
 mod keyboard;
 mod keymap;
@@ -8,9 +8,10 @@ use crate::drivers::usb::{Protocol, xhci::Xhci};
 use crate::global::Global;
 use keyboard::Keyboard;
 use alloc::collections::VecDeque;
+use alloc::vec::Vec;
 
 struct Input {
-    usb: Xhci,
+    usb: Vec<Xhci>,
     keyboard: Keyboard,
     typed: VecDeque<char>,
 }
@@ -18,8 +19,10 @@ struct Input {
 static INPUT: Global<Option<Input>> = Global::new(None);
 
 pub fn init() {
-    let found = Xhci::find().filter(|usb| usb.has(Protocol::Keyboard));
-    *INPUT.get() = found.map(|usb| Input { usb, keyboard: Keyboard::new(), typed: VecDeque::new() });
+    let usb = Xhci::all();
+    let found = usb.iter().any(|usb| usb.has(Protocol::Keyboard));
+    let keyboard = Keyboard::new();
+    *INPUT.get() = found.then(|| Input { usb, keyboard, typed: VecDeque::new() });
 }
 
 /// The next character typed, once there is one; none without a
@@ -27,11 +30,13 @@ pub fn init() {
 pub fn next() -> Option<char> {
     let Input { usb, keyboard, typed } = INPUT.get().as_mut()?;
     while typed.is_empty() {
-        usb.poll(|protocol, report| match protocol {
-            Protocol::Keyboard => typed.extend(keyboard.typed(report)),
-            // Nothing takes pointer movement yet.
-            Protocol::Mouse => {}
-        });
+        for usb in usb.iter_mut() {
+            usb.poll(|protocol, report| match protocol {
+                Protocol::Keyboard => typed.extend(keyboard.typed(report)),
+                // Nothing takes pointer movement yet.
+                Protocol::Mouse => {}
+            });
+        }
     }
     typed.pop_front()
 }

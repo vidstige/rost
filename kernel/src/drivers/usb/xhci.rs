@@ -1,4 +1,4 @@
-//! xHCI USB host controllers: the first one on PCI, polled. Devices on
+//! xHCI USB host controllers: every one on PCI, polled. Devices on
 //! its root ports are set up once, at start, and their HID boot
 //! interfaces then deliver reports. No hubs, and nothing plugged in
 //! later.
@@ -351,10 +351,14 @@ impl Xhci {
         self.doorbell(slot, endpoint);
     }
 
-    /// Starts the first controller found, and sets up the devices on its
-    /// ports.
-    pub fn find() -> Option<Self> {
-        let device = pci::find(CLASS)?;
+    /// Starts every controller, and sets up the devices on their ports.
+    /// A PC can have several, such as one for USB-C ports besides the
+    /// chipset's own.
+    pub fn all() -> Vec<Self> {
+        pci::all(CLASS).map(Self::start).collect()
+    }
+
+    fn start(device: pci::Device) -> Self {
         device.enable();
         let base = Mmio(device.bar(0));
         take_from_firmware(base);
@@ -395,7 +399,7 @@ impl Xhci {
         for i in 0..xhci.inputs.len() {
             xhci.receive(i);
         }
-        Some(xhci)
+        xhci
     }
 
     pub fn has(&self, protocol: Protocol) -> bool {

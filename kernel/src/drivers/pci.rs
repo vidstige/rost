@@ -20,14 +20,18 @@ const BAR_FLAGS: u32 = 0xf;
 
 pub struct Device(Location);
 
-/// The first device of `class`: class, subclass and programming
-/// interface, a byte each.
-pub fn find(class: u32) -> Option<Device> {
+/// The devices of `class`: class, subclass and programming interface, a
+/// byte each.
+pub fn all(class: u32) -> impl Iterator<Item = Device> {
     (0..1 << 16)
         .map(|i| i << 8)
         .filter(|&at| pci_read(at, VENDOR) & 0xffff != NO_DEVICE)
-        .find(|&at| pci_read(at, CLASS) >> 8 == class)
+        .filter(move |&at| pci_read(at, CLASS) >> 8 == class)
         .map(Device)
+}
+
+pub fn find(class: u32) -> Option<Device> {
+    all(class).next()
 }
 
 impl Device {
