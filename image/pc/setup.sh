@@ -1,14 +1,21 @@
 #!/bin/sh
-# Runs on Alpine Linux booted from rost-setup.iso: erases an NVMe drive,
-# /dev/nvme0n1 unless another is named, and installs rost on it: the
-# root disk, then an EFI system partition after it, where the firmware
-# finds the kernel as EFI/BOOT/BOOTX64.EFI.
+# Runs on Alpine Linux booted from rost-setup.iso: erases a drive, NVMe
+# or SATA, and installs rost on it: the root disk, then an EFI system
+# partition after it, where the firmware finds the kernel as
+# EFI/BOOT/BOOTX64.EFI. The drive is the one named, else the only one
+# besides the stick this runs from.
 set -e
 here=$(dirname "$0")
-disk=${1:-/dev/nvme0n1}
+stick=$(df -P "$here" | awk 'NR == 2 { sub("/dev/", "", $1); print $1 }')
+if [ -e /sys/class/block/$stick/partition ]; then
+    stick=$(basename "$(readlink -f /sys/class/block/$stick/..)")
+fi
+drives=$(cd /sys/block && ls -d nvme*n* sd* 2>/dev/null | grep -vx "$stick" || true)
+disk=${1:-/dev/$drives}
 name=${disk#/dev/}
 if [ ! -b "$disk" ]; then
-    echo "No drive $disk. Name the one to erase: sh $0 /dev/..."
+    echo "Drives found:" $drives
+    echo "Name the one to erase: sh $0 /dev/..."
     exit 1
 fi
 sector=$(cat /sys/block/$name/queue/logical_block_size)
